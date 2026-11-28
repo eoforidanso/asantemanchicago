@@ -35,6 +35,9 @@ PHONE_TEL = "+12243346661"
 EMAIL = "info@chicagoasanteman.org"
 ADDRESS = "11070 S Western Ave, Chicago, IL 60643"
 MAP_URL = "https://maps.app.goo.gl/mmgueGGtTuZAeEiD7"
+SITE_URL = "https://chicagoasanteman.org"  # the official address; search engines and share previews use it
+SHARE_IMAGE = "assets/img/share.jpg"     # 1200x630 picture shown when a page is shared
+NOINDEX = {"offline.html"}                # pages kept out of search and the sitemap
 
 # Fill these in when AACM opens the accounts. Until then the Donate page says online
 # giving is opening soon, and the newsletter forms open the visitor's email app.
@@ -140,6 +143,38 @@ def canela_css():
     return ("  <style>" + " ".join(rules) + "</style>\n") if rules else ""
 
 
+def page_url(name):
+    return SITE_URL + "/" if name == "index.html" else f"{SITE_URL}/{name}"
+
+
+def seo_tags(meta, title):
+    """Canonical address and share-preview tags, so search engines and social apps use chicagoasanteman.org."""
+    name = meta.get("_file", "index.html")
+    if name in NOINDEX:
+        return '  <meta name="robots" content="noindex">\n'
+    url, t, d = page_url(name), html.escape(title), html.escape(meta.get("description", ""))
+    img = f"{SITE_URL}/{SHARE_IMAGE}"
+    return (f'  <link rel="canonical" href="{url}">\n'
+            f'  <meta property="og:type" content="website">\n'
+            f'  <meta property="og:site_name" content="Asanteman Association of Chicago &amp; Midwest">\n'
+            f'  <meta property="og:title" content="{t}">\n'
+            f'  <meta property="og:description" content="{d}">\n'
+            f'  <meta property="og:url" content="{url}">\n'
+            f'  <meta property="og:image" content="{img}">\n'
+            f'  <meta property="og:image:width" content="1200">\n'
+            f'  <meta property="og:image:height" content="630">\n'
+            f'  <meta property="og:image:alt" content="The chiefs of Asanteman Chicago seated in state in kente cloth">\n'
+            f'  <meta name="twitter:card" content="summary_large_image">\n')
+
+
+def write_seo(built):
+    """sitemap.xml and robots.txt for the official address."""
+    urls = "".join(f"  <url><loc>{page_url(n)}</loc></url>\n" for n in built if n not in NOINDEX)
+    (ROOT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
+                                      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "</urlset>\n")
+    (ROOT / "robots.txt").write_text(f"User-agent: *\nDisallow: /admin/\n\nSitemap: {SITE_URL}/sitemap.xml\n")
+
+
 def head(meta):
     body_attr = ' data-noexit' if meta.get("noexit") else ""
     title = meta["title"] if meta.get("bare_title") else f'{meta["title"]} · Asanteman Chicago & Midwest'
@@ -150,7 +185,7 @@ def head(meta):
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{html.escape(title)}</title>
   <meta name="description" content="{html.escape(meta.get('description', ''))}">
-  <link rel="icon" href="assets/img/favicon.png" type="image/png">
+{seo_tags(meta, title)}  <link rel="icon" href="assets/img/favicon.png" type="image/png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#15100b">
   <link rel="apple-touch-icon" href="assets/img/icons/apple-touch-icon.png">
@@ -587,6 +622,7 @@ def build():
         if not m:
             raise SystemExit(f"{src.name}: first line must be a <!--meta {{...}} --> comment")
         meta = json.loads(m.group(1))
+        meta["_file"] = src.name
         body = text[m.end():]
         body = body.replace("<!--newsletter-->", newsletter("pg")).replace("<!--social-->", social_html())
         body = body.replace("<!--events:home-->", events_block("home")).replace("<!--events:page-->", events_block("page")).replace("<!--events:recent-->", events_recent())
@@ -598,6 +634,7 @@ def build():
         (ROOT / src.name).write_text(head(meta) + "\n" + body.rstrip() + "\n\n" + foot(not meta.get("own_news")))
         built.append(src.name)
     write_pwa(built)
+    write_seo(built)
     print(f"Built {len(built)} pages: {', '.join(built)}")
 
 
