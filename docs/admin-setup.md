@@ -23,17 +23,21 @@ link, newsletter address and contact details. Each Save publishes to the live si
    (step 1.4) as `https://THAT-ADDRESS/callback`.
 
 ### 3. Tell the admin page where the gateway is
-In `admin/config.yml`, replace `https://REPLACE-WITH-YOUR-SIGN-IN-ADDRESS` with the Worker's address
-(no trailing slash), then commit and push.
+In `admin/admin.js`, near the top, put the Worker's address in `authUrl: ''`
+(for example `authUrl: 'https://aacm-admin-sign-in.yourname.workers.dev'`, no trailing slash), then commit and push.
 
 ### 4. Add each admin
 On GitHub, open the repository > Settings > Collaborators > Add people. Each admin needs their own free
 GitHub account and must accept the invitation. Only people added here can publish.
 
 ## Using it
-1. Go to `/admin/` and choose "Login with GitHub".
-2. Pick a section on the left: **Gallery photos**, **Events**, **Chiefs, queens and officers**, **Site settings**.
-3. Make the change and press **Publish > Publish now**. The live site updates in about a minute.
+1. Go to `/admin/` and choose **Sign in with GitHub**.
+2. The **Overview** shows the counts, quick actions and whether the last website update went live.
+3. Pick a section: **Gallery photos**, **Events**, **Chiefs & officers**, **Site settings**.
+4. Make the changes, then press **Publish** in the bar at the bottom. The live site updates in about a minute.
+
+To try the dashboard without publishing anything, run the site locally and open `/admin/?demo`
+on `127.0.0.1` or `localhost`.
 
 Notes for admins:
 - Photos: use JPG or PNG. Large photos are resized automatically. Always fill in "What the photo shows".
@@ -43,7 +47,8 @@ Notes for admins:
 - The donation link and the Mailchimp address must start with `https://`. Anything else is ignored.
 
 ## How it works
-- The admin page edits the files in `src/data/` and uploads photos to `assets/img/`.
+- The admin page (`admin/index.html`, `admin.css`, `admin.js`) edits the files in `src/data/` and uploads photos
+  to `assets/img/`, one commit per Publish.
 - A GitHub Action (`.github/workflows/build.yml`) runs `build.py` on every change to `src/`, commits the
   rebuilt pages and asks GitHub Pages to publish.
 - Page text that is not in a list (History, About and so on) is not edited here; ask the site owner.
