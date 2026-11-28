@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=1">
+  <link rel="stylesheet" href="admin.css?v=2">
 </head>
 <body>
   <!-- Sign-in -->
@@ -18,10 +18,10 @@
       <img src="../assets/img/crest-mark.png" alt="" width="66" height="78">
       <p class="eyebrow">Asanteman Association of Chicago &amp; Midwest</p>
       <h1>Admin <em>dashboard.</em></h1>
-      <p class="muted">Sign in to add photos, events and leadership, and to change the donation link and contact details.</p>
-      <button type="button" class="btn btn--gold" id="signin">Sign in with GitHub</button>
+      <p class="muted">Add photos, events and leadership, and change the donation link and contact details.</p>
       <p class="gate-msg" id="gate-msg" role="status"></p>
-      <p class="fine">Only people on the AACM admin list can publish. <a href="../index.html">Back to the website</a></p>
+      <button type="button" class="btn btn--gold" onclick="location.reload()">Try again</button>
+      <p class="fine">Only email addresses on the AACM admin list can sign in. <a href="https://chicagoasanteman.org">Back to the website</a></p>
     </div>
     <div class="kente" role="presentation"></div>
   </main>
@@ -42,7 +42,7 @@
       </nav>
       <div class="side-foot">
         <a class="viewsite" href="https://chicagoasanteman.org" target="_blank" rel="noopener">View the website ↗</a>
-        <div class="who"><img id="who-img" alt="" width="28" height="28"><span id="who-name"></span></div>
+        <div class="who"><span id="who-name"></span></div>
         <button type="button" class="link" id="signout">Sign out</button>
       </div>
     </aside>
@@ -64,6 +64,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
   <dialog class="dlg" id="dlg"></dialog>
 
-  <script src="admin.js?v=2"></script>
+  <script src="admin.js?v=3"></script>
 </body>
 </html>

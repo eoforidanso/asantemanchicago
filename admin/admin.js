@@ -1,14 +1,15 @@
 /* AACM admin dashboard.
-   Admins sign in with GitHub (through the sign-in gateway in tools/oauth-worker). Each Publish makes
-   one commit to the site's repository; the "Build site" GitHub Action then rebuilds the pages.
+   It runs on the admin gateway's address (tools/oauth-worker/worker.js), where Cloudflare Access signs
+   admins in with an emailed code. Each Publish goes through the gateway as one commit to the site's
+   repository; the "Build site" GitHub Action then rebuilds the pages.
    Open /admin/?demo on 127.0.0.1 or localhost to try it with nothing published. */
 'use strict';
 
 const CONFIG = {
   repo: 'eoforidanso/asantemanchicago',
   branch: 'main',
-  // The sign-in gateway's address, for example https://aacm-admin-sign-in.yourname.workers.dev
-  authUrl: 'https://aacm-admin-sign-in.eoforid.workers.dev',
+  // Where the dashboard lives (the admin gateway). The copy at chicagoasanteman.org/admin/ sends people there.
+  adminUrl: 'https://aacm-admin-sign-in.eoforid.workers.dev/',
   site: 'https://chicagoasanteman.org',
 };
 
@@ -25,7 +26,6 @@ const GROUPS = [
 ];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DEMO = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && new URLSearchParams(location.search).has('demo');
-const TOKEN_KEY = 'aacm-admin-token';
 
 /* ---------- small helpers ---------- */
 const $ = (s, root = document) => root.querySelector(s);
@@ -47,8 +47,6 @@ const b64decode = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64.rep
 const slug = (s) => (s || 'photo').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'photo';
 const baseName = (p) => String(p || '').split('/').pop();
 const isHttps = (v) => /^https:\/\/[^\s"'<>]+$/.test(v);
-const sessionGet = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
-const sessionSet = (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { /* private mode */ } };
 
 let toastTimer;
 function toast(msg, kind) {
@@ -83,28 +81,23 @@ async function preparePhoto(file, maxWidth) {
   return { base64: dataUrl.split(',')[1], preview: URL.createObjectURL(blob) };
 }
 
-/* ---------- storage: GitHub, or memory in demo mode ---------- */
-let token = sessionGet(TOKEN_KEY);
+/* ---------- storage: the gateway's API, or memory in demo mode ---------- */
 let user = null;
 
-async function gh(path, opts = {}) {
-  const res = await fetch('https://api.github.com' + path, {
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
     ...opts,
     cache: 'no-store',
-    headers: {
-      Accept: 'application/vnd.github+json',
-      Authorization: 'Bearer ' + token,
-      'X-GitHub-Api-Version': '2022-11-28',
-      ...(opts.body ? { 'Content-Type': 'application/json' } : {}),
-    },
+    credentials: 'same-origin',
+    headers: { 'X-AACM-Admin': '1', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
   });
+  const body = await res.json().catch(() => null);
   if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    const err = new Error(body.message || `GitHub answered ${res.status}`);
+    const err = new Error((body && body.error) || `The dashboard answered ${res.status}`);
     err.status = res.status;
     throw err;
   }
-  return res.status === 204 ? null : res.json();
+  return body;
 }
 
 const demoFiles = new Map();
@@ -117,70 +110,27 @@ const store = {
       }
       return clone(demoFiles.get(path));
     }
-    const r = await gh(`/repos/${CONFIG.repo}/contents/${path}?ref=${CONFIG.branch}`);
+    const r = await api('/api/file?path=' + encodeURIComponent(path));
     return { data: JSON.parse(b64decode(r.content)), sha: r.sha };
   },
-  async sha(path) {
-    if (DEMO) return demoFiles.get(path).sha;
-    return (await gh(`/repos/${CONFIG.repo}/contents/${path}?ref=${CONFIG.branch}`)).sha;
-  },
-  /* files: [{path, base64}] all in one commit */
-  async commit(files, message) {
+  /* files: [{path, base64}] published together; expect: {path: sha} that must still be current */
+  async commit(files, section, expect) {
     if (DEMO) {
       for (const f of files) {
         if (f.path.endsWith('.json')) demoFiles.set(f.path, { data: JSON.parse(b64decode(f.base64)), sha: 'demo-' + Date.now() });
       }
-      console.info('[demo] would commit:', message, files.map((f) => f.path));
+      console.info('[demo] would publish:', section, files.map((f) => f.path));
       return;
     }
-    const ref = await gh(`/repos/${CONFIG.repo}/git/ref/heads/${CONFIG.branch}`);
-    const head = ref.object.sha;
-    const commit = await gh(`/repos/${CONFIG.repo}/git/commits/${head}`);
-    const tree = [];
-    for (const f of files) {
-      const blob = await gh(`/repos/${CONFIG.repo}/git/blobs`, { method: 'POST', body: JSON.stringify({ content: f.base64, encoding: 'base64' }) });
-      tree.push({ path: f.path, mode: '100644', type: 'blob', sha: blob.sha });
-    }
-    const t = await gh(`/repos/${CONFIG.repo}/git/trees`, { method: 'POST', body: JSON.stringify({ base_tree: commit.tree.sha, tree }) });
-    const c = await gh(`/repos/${CONFIG.repo}/git/commits`, { method: 'POST', body: JSON.stringify({ message, tree: t.sha, parents: [head] }) });
-    await gh(`/repos/${CONFIG.repo}/git/refs/heads/${CONFIG.branch}`, { method: 'PATCH', body: JSON.stringify({ sha: c.sha }) });
+    await api('/api/commit', { method: 'POST', body: JSON.stringify({ files, section, expect }) });
   },
   async lastBuild() {
     if (DEMO) return { status: 'completed', conclusion: 'success', updated_at: new Date().toISOString(), html_url: '#' };
-    const r = await gh(`/repos/${CONFIG.repo}/actions/workflows/build.yml/runs?per_page=1`);
-    return r.workflow_runs[0] || null;
+    return api('/api/last-build');
   },
 };
 
-/* ---------- sign-in ---------- */
-function signIn() {
-  const msg = $('#gate-msg');
-  if (!CONFIG.authUrl) { msg.textContent = 'Sign-in is not set up yet. The site owner needs to finish docs/admin-setup.md.'; return; }
-  const authOrigin = new URL(CONFIG.authUrl).origin;
-  const popup = window.open(`${CONFIG.authUrl}/auth?provider=github&site_id=${encodeURIComponent(location.hostname)}&scope=public_repo`,
-    'aacm-signin', 'width=600,height=720');
-  if (!popup) { msg.textContent = 'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.'; return; }
-  msg.textContent = 'Finish signing in in the GitHub window…';
-  const receive = (e) => {
-    if (e.origin !== authOrigin || typeof e.data !== 'string') return;
-    if (e.data === 'authorizing:github') { e.source.postMessage('authorizing:github', e.origin); return; }
-    const m = e.data.match(/^authorization:github:(success|error):(.*)$/s);
-    if (!m) return;
-    window.removeEventListener('message', receive);
-    let body = {};
-    try { body = JSON.parse(m[2]); } catch (err) { /* ignore */ }
-    if (m[1] === 'success' && body.token) { token = body.token; sessionSet(TOKEN_KEY, token); start(); }
-    else msg.textContent = body.message || 'Sign-in did not finish. Try again.';
-  };
-  window.addEventListener('message', receive);
-}
-
-function signOut() {
-  token = null; user = null; sessionSet(TOKEN_KEY, null);
-  location.hash = '';
-  showGate('You are signed out.');
-}
-
+/* ---------- sign-in (Cloudflare Access does the email code before this page loads) ---------- */
 function showGate(message) {
   $('#app').hidden = true;
   $('#savebar').hidden = true;
@@ -190,28 +140,23 @@ function showGate(message) {
 
 async function start() {
   if (DEMO) {
-    user = { login: 'demo', name: 'Demo admin', avatar_url: '../assets/img/crest-mark.png' };
+    user = { login: 'demo', name: 'Demo admin' };
     $('#demo-banner').hidden = false;
+  } else if (location.origin + '/' !== CONFIG.adminUrl) {
+    location.replace(CONFIG.adminUrl); // the dashboard only works on the gateway's address
+    return;
   } else {
-    if (!token) { showGate(); return; }
     try {
-      user = await gh('/user');
-      const repo = await gh(`/repos/${CONFIG.repo}`);
-      if (!repo.permissions || !repo.permissions.push) {
-        token = null; sessionSet(TOKEN_KEY, null);
-        showGate(`${user.login} is not on the AACM admin list yet. Ask the site owner to add you.`);
-        return;
-      }
+      const me = await api('/api/me');
+      user = { login: me.email, name: me.email };
     } catch (e) {
-      token = null; sessionSet(TOKEN_KEY, null);
-      showGate(e.status === 401 ? 'Your sign-in has expired. Sign in again.' : 'Could not reach GitHub. Check your connection and try again.');
+      showGate(e.status === 401 ? 'Your sign-in has expired. Reload this page to get a new code.' : e.message);
       return;
     }
   }
   $('#gate').hidden = true;
   $('#app').hidden = false;
-  $('#who-img').src = user.avatar_url;
-  $('#who-name').textContent = user.name || user.login;
+  $('#who-name').textContent = user.name;
   route();
 }
 
@@ -253,18 +198,11 @@ async function publish() {
   }
   btn.disabled = true; btn.textContent = 'Publishing…';
   try {
-    const now = await store.sha(current.path);
-    if (now !== current.sha) {
-      toast('Someone else published this section a moment ago. Discard your changes to see theirs, then try again.', 'bad');
-      return;
-    }
     const json = JSON.stringify(current.draft, null, 2) + '\n';
-    const who = user.login;
-    await store.commit([...current.uploads, { path: current.path, base64: b64encode(json) }],
-      `Admin (${who}): update ${current.key}`);
+    await store.commit([...current.uploads, { path: current.path, base64: b64encode(json) }], current.key, { [current.path]: current.sha });
     current.saved = clone(current.draft);
     current.uploads = [];
-    current.sha = await store.sha(current.path);
+    current.sha = (await store.read(current.path)).sha;
     refreshSaveBar();
     current.render();
     toast(DEMO ? 'Saved in demo mode. Nothing was published.' : 'Published. The website updates in about a minute.', 'ok');
@@ -326,7 +264,7 @@ function removeBtn(list, i, what) {
 async function viewHome() {
   current = null; refreshSaveBar();
   const view = $('#view');
-  const first = (user.name || user.login).split(' ')[0];
+  const first = DEMO ? 'Demo' : user.name.split('@')[0].split(/[._-]/)[0].replace(/^./, (c) => c.toUpperCase());
   const tiles = h('div', { class: 'tiles' });
   const build = h('div', { class: 'status' }, h('span', { class: 'muted' }, 'Checking…'));
   view.replaceChildren(
@@ -570,8 +508,7 @@ function route() {
 
 window.addEventListener('hashchange', route);
 window.addEventListener('beforeunload', (e) => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
-$('#signin').addEventListener('click', signIn);
-$('#signout').addEventListener('click', signOut);
+$('#signout').addEventListener('click', () => { location.href = DEMO ? '../index.html' : '/cdn-cgi/access/logout'; });
 $('#publish').addEventListener('click', publish);
 $('#discard').addEventListener('click', () => { if (window.confirm('Discard your unpublished changes?')) discard(); });
 start();
