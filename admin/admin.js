@@ -8,7 +8,7 @@ const CONFIG = {
   repo: 'eoforidanso/asantemanchicago',
   branch: 'main',
   // The sign-in gateway's address, for example https://aacm-admin-sign-in.yourname.workers.dev
-  authUrl: '',
+  authUrl: 'https://aacm-admin-sign-in.eoforid.workers.dev',
   site: 'https://chicagoasanteman.org',
 };
 
