@@ -716,17 +716,31 @@ function personDialog(c, index) {
   const p = index === undefined ? {} : list[index];
   let newPhoto = null;
   const currentPath = p.photo ? 'assets/img/people/' + baseName(p.photo) : '';
-  const img = h('img', { src: currentPath ? imageUrl(currentPath) : '../assets/img/crest-mark.png', alt: '' });
+  const pos = { x: p.x ?? 50, y: p.y ?? 0 };
+  let src = currentPath ? imageUrl(currentPath) : '';
+  const frames = h('div', { class: 'pos-pair pos-person' });
+  const sx = h('input', { type: 'range', min: 0, max: 100, value: pos.x, 'aria-label': 'Left to right' });
+  const sy = h('input', { type: 'range', min: 0, max: 100, value: pos.y, 'aria-label': 'Up and down' });
+  const refresh = () => frames.querySelectorAll('.pos-frame').forEach((f) => f.refresh());
+  pos.onchange = () => { sx.value = pos.x; sy.value = pos.y; refresh(); };
+  sx.addEventListener('input', () => { pos.x = +sx.value; refresh(); });
+  sy.addEventListener('input', () => { pos.y = +sy.value; refresh(); });
+  const makeFrames = () => frames.replaceChildren(
+    h('div', null, positioner(src, pos, '9 / 10', 'Portrait'), h('span', { class: 'hint' }, 'Executive Team page')),
+    h('div', { class: 'round' }, positioner(src, pos, '1 / 1', 'Round'), h('span', { class: 'hint' }, 'Register of Stools')));
+  if (src) makeFrames(); else frames.append(h('p', { class: 'empty' }, 'Choose a portrait to position it.'));
   const file = h('input', { type: 'file', accept: 'image/*', id: 'f-photo' });
   file.addEventListener('change', async () => {
     if (!file.files[0]) return;
-    try { newPhoto = await preparePhoto(file.files[0], 1200); img.src = newPhoto.preview; } catch (e) { toast(e.message, 'bad'); }
+    try { newPhoto = await preparePhoto(file.files[0], 1200); src = newPhoto.preview; pos.x = 50; pos.y = 0; pos.onchange(); makeFrames(); } catch (e) { toast(e.message, 'bad'); }
   });
   openDialog(index === undefined ? 'Add a person' : 'Edit ' + (p.name || 'person'), [
     field('Name', 'name', p.name, { required: true, placeholder: 'Nana …' }),
     field('Stool or office', 'title', p.title, { required: true, placeholder: 'For example: Akwamuhene' }),
-    h('div', { class: 'pic' }, img, h('label', { for: 'f-photo' }, h('b', null, currentPath ? 'Replace the portrait' : 'Portrait'), file,
-      h('span', { class: 'hint' }, 'A portrait taller than wide works best.'))),
+    h('label', { for: 'f-photo' }, h('b', null, currentPath ? 'Replace the portrait' : 'Portrait'), file, h('span', { class: 'hint' }, 'A portrait taller than wide works best.')),
+    frames,
+    h('div', { class: 'two' }, h('label', null, h('b', null, 'Left ⟷ right'), sx), h('label', null, h('b', null, 'Up ↕ down'), sy)),
+    h('p', { class: 'hint' }, 'Drag the portrait, or use the sliders, so the face sits where you want it in each frame.'),
   ], (fd) => {
     const name = String(fd.get('name') || '').trim();
     const title = String(fd.get('title') || '').trim();
@@ -740,6 +754,7 @@ function personDialog(c, index) {
       c.uploads.push({ path, base64: newPhoto.base64 });
       out.photo = fileName;
     }
+    if (p.x !== undefined || pos.x !== 50 || pos.y !== 0) { out.x = pos.x; out.y = pos.y; }
     if (index === undefined) list.push(out); else list[index] = out;
     changed();
     return '';
@@ -758,7 +773,7 @@ function renderPeople(c) {
       h('div', { class: 'subhead' }, h('h2', null, label), h('button', { type: 'button', class: 'btn btn--gold btn--sm', onclick: () => personDialog(c) }, '+ Add person')),
       list.length ? h('div', { class: 'list' }, list.map((p, i) =>
         h('div', { class: 'item' },
-          h('img', { class: 'face', src: imageUrl('assets/img/people/' + baseName(p.photo)), alt: '', loading: 'lazy' }),
+          h('img', { class: 'face', src: imageUrl('assets/img/people/' + baseName(p.photo)), alt: '', loading: 'lazy', style: p.x !== undefined ? `object-position:${p.x}% ${p.y}%` : null }),
           h('div', { class: 'body' }, h('div', { class: 't' }, p.name), h('div', { class: 's' }, p.title)),
           h('div', { class: 'ctl' }, h('button', { type: 'button', class: 'btn btn--ghost btn--sm', onclick: () => personDialog(c, i) }, 'Edit'),
             ...moveBtns(list, i), removeBtn(list, i, p.name))))) : h('p', { class: 'empty' }, 'Nobody in this group yet.')));

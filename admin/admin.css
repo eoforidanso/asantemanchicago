@@ -238,3 +238,7 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--g
 .dlg input[type=range] { width: 100%; accent-color: var(--gold-b); }
 .item img.wide { width: 96px; height: 54px; border-radius: 8px; object-fit: cover; background: var(--card); border: 1px solid var(--line); }
 @media (max-width: 560px) { .pos-pair { grid-template-columns: 1fr; } }
+
+.pos-person { grid-template-columns: 190px 96px; justify-content: start; gap: 20px; }
+.pos-person .round .pos-frame { border-radius: 50%; }
+.pos-person .pos-frame[style*="9 / 10"] { border-radius: 90px 90px 0 0; }

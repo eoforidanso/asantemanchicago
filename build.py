@@ -27,8 +27,17 @@ def _photo_name(p):
 def _photo(p):
     return html.escape(_photo_name(p), quote=True)
 
+
+def _pos(p):
+    """object-position style for a portrait the admin has repositioned (x, y in 0-100), else nothing."""
+    try:
+        x, y = float(p["x"]), float(p["y"])
+    except (KeyError, TypeError, ValueError):
+        return ""
+    return f' style="object-position: {x:g}% {y:g}%"' if 0 <= x <= 100 and 0 <= y <= 100 else ""
+
 PAGES = ROOT / "src" / "pages"
-VERSION = "58"  # bump when CSS/JS change so browsers fetch the new files
+VERSION = "59"  # bump when CSS/JS change so browsers fetch the new files
 
 PHONE_DISPLAY = "(224) 334-6661"
 PHONE_TEL = "+12243346661"
@@ -395,7 +404,7 @@ def register():
             gloss = title_gloss(p["title"])
             g = f'<span class="reg-gloss">{html.escape(gloss)}</span>' if gloss else ""
             q = html.escape((p["title"] + " " + p["name"] + " " + gloss).lower())
-            rows.append(f'<li class="reg-row" data-q="{q}"><img src="assets/img/people/{_photo(p)}" alt="" loading="lazy" width="48" height="48">'
+            rows.append(f'<li class="reg-row" data-q="{q}"><img src="assets/img/people/{_photo(p)}" alt="" loading="lazy" width="48" height="48"{_pos(p)}>'
                         f'<span class="reg-stool"><b>{title}</b>{g}</span><span class="reg-lead" aria-hidden="true"></span><span class="reg-name">{name}</span></li>')
             total += 1
         tw = f' <span class="twi">{twi}</span>' if twi else ""
@@ -527,7 +536,7 @@ def court(key):
         # the lead portrait is shown large only when the photo is sharp enough for it
         cls = "seat seat--hero" if i == 0 and key != "exec-stool" and photo_width(_photo_name(p)) >= 600 else "seat"
         cards.append(f"""        <div class="{cls}">
-          <div class="seat-frame"><img src="assets/img/people/{_photo(p)}" alt="{name}" loading="lazy" width="315" height="350"></div>
+          <div class="seat-frame"><img src="assets/img/people/{_photo(p)}" alt="{name}" loading="lazy" width="315" height="350"{_pos(p)}></div>
           <div class="stool-title">{title}</div>
           <h3>{name}</h3>
         </div>""")
