@@ -1,48 +1,50 @@
 {
- "_note": "The hero slideshow on the home page, in order. x and y (0-100) say which part of the photo stays in view: x is left to right, y is top to bottom. The Our impact slide (hospital bed and books) always comes last.",
- "slides": [
-  {
-   "image": "assets/img/hero/court-2400.jpg",
-   "srcset": "assets/img/hero/court-1400.jpg 1400w, assets/img/hero/court-2400.jpg 2400w",
-   "phone": "assets/img/hero/court-phone.jpg",
-   "w": 2400,
-   "h": 1600,
-   "label": "Heritage",
-   "cap": "The chiefs of Asanteman Chicago at Akwasidae",
-   "alt": "The chiefs of Asanteman Chicago seated in state in kente cloth beneath a stained-glass arch"
-  },
-  {
-   "image": "assets/img/hero/queens-1800.jpg",
-   "srcset": "assets/img/hero/queens-1000.jpg 1000w, assets/img/hero/queens-1800.jpg 1800w",
-   "w": 1800,
-   "h": 1200,
-   "x": 50,
-   "y": 22,
-   "label": "Heritage",
-   "cap": "The queen mothers, keepers of the line",
-   "alt": "Nine queen mothers seated together in kente and Adinkra cloth"
-  },
-  {
-   "image": "assets/img/hero/gathering-1800.jpg",
-   "srcset": "assets/img/hero/gathering-1000.jpg 1000w, assets/img/hero/gathering-1800.jpg 1800w",
-   "w": 1800,
-   "h": 1200,
-   "x": 50,
-   "y": 40,
-   "label": "Our work",
-   "cap": "Members and chiefs gathered before the stage",
-   "alt": "Members and chiefs assembled before the stage at Akwasidae"
-  },
-  {
-   "image": "assets/img/hero/meeting-1800.jpg",
-   "srcset": "assets/img/hero/meeting-1000.jpg 1000w, assets/img/hero/meeting-1800.jpg 1800w",
-   "w": 1800,
-   "h": 1084,
-   "x": 50,
-   "y": 40,
-   "label": "Our work",
-   "cap": "Chiefs and elders in council at a community meeting",
-   "alt": "Chiefs and elders seated together on a raised platform at an AACM meeting"
-  }
- ]
+  "_note": "The hero slideshow on the home page, in order. x and y (0-100) say which part of the photo stays in view: x is left to right, y is top to bottom. The Our impact slide (hospital bed and books) always comes last.",
+  "slides": [
+    {
+      "image": "assets/img/hero/court-2400.jpg",
+      "srcset": "assets/img/hero/court-1400.jpg 1400w, assets/img/hero/court-2400.jpg 2400w",
+      "phone": "assets/img/hero/court-phone.jpg",
+      "w": 2400,
+      "h": 1600,
+      "label": "Heritage",
+      "cap": "The chiefs of Asanteman Chicago at Akwasidae",
+      "alt": "The chiefs of Asanteman Chicago seated in state in kente cloth beneath a stained-glass arch",
+      "x": 48,
+      "y": 14
+    },
+    {
+      "image": "assets/img/hero/gathering-1800.jpg",
+      "srcset": "assets/img/hero/gathering-1000.jpg 1000w, assets/img/hero/gathering-1800.jpg 1800w",
+      "w": 1800,
+      "h": 1200,
+      "x": 50,
+      "y": 40,
+      "label": "Our work",
+      "cap": "Members and chiefs gathered before the stage",
+      "alt": "Members and chiefs assembled before the stage at Akwasidae"
+    },
+    {
+      "image": "assets/img/hero/meeting-1800.jpg",
+      "srcset": "assets/img/hero/meeting-1000.jpg 1000w, assets/img/hero/meeting-1800.jpg 1800w",
+      "w": 1800,
+      "h": 1084,
+      "x": 50,
+      "y": 40,
+      "label": "Our work",
+      "cap": "Chiefs and elders in council at a community meeting",
+      "alt": "Chiefs and elders seated together on a raised platform at an AACM meeting"
+    },
+    {
+      "image": "assets/img/hero/queens-1800.jpg",
+      "srcset": "assets/img/hero/queens-1000.jpg 1000w, assets/img/hero/queens-1800.jpg 1800w",
+      "w": 1800,
+      "h": 1200,
+      "x": 50,
+      "y": 22,
+      "label": "Heritage",
+      "cap": "The queen mothers, keepers of the line",
+      "alt": "Nine queen mothers seated together in kente and Adinkra cloth"
+    }
+  ]
 }
