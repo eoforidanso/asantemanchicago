@@ -1,94 +1,349 @@
 {
   "_note": "Photos live in assets/img/people/. Each person: name, title (stool or office), photo. Order is display order.",
-
   "exec-stool": [
-    {"name": "Nana Kwame Frimpong Abayie", "title": "Chicago Asantefuohene", "photo": "stool-asantefuohene.jpg"},
-    {"name": "Nana Afia Durowaa Nhyira", "title": "Chicago Asantefuohemaa", "photo": "stool-asantefuohemaa.jpg"}
+    {
+      "name": "Nana Kwame Frimpong Abayie",
+      "title": "Chicago Asantefuohene",
+      "photo": "stool-asantefuohene.jpg"
+    },
+    {
+      "name": "Nana Afia Durowaa Nhyira",
+      "title": "Chicago Asantefuohemaa",
+      "photo": "stool-asantefuohemaa.jpg"
+    }
   ],
-
   "exec-chiefs": [
-    {"name": "Daasebre Kwame", "title": "Akyeamehene", "photo": "Daasebre-Kwame.jpg"},
-    {"name": "Daasebre Ohenebeng", "title": "Nifahene", "photo": "div-nifa-ohenebeng.jpg"},
-    {"name": "Baffour Kofi Oduro", "title": "Krontihene", "photo": "birs-oduro.jpg"},
-    {"name": "Nana Kwabena Afriyie", "title": "Akwamuhene", "photo": "akw-afriyie.jpg"},
-    {"name": "Nana Yaw Afriyie Adede", "title": "Benkumhene", "photo": "birs-adade.jpg"},
-    {"name": "Nana Kwabena Osei", "title": "Gyaasehene", "photo": "div-gyaase-kwabena-osei.jpg"},
-    {"name": "Nana Poku Boadi Yiadom", "title": "Adontenhene", "photo": "div-adonten-yiadom.jpg"},
-    {"name": "Oheneba Dwaben Boateng", "title": "Akyempim / Kyidomhene", "photo": "birs-oheneba.jpg"},
-    {"name": "Nana Kusi Kyeremanteng", "title": "Manwerehene", "photo": "mag-kyeremateng.jpg"},
-    {"name": "Nana Kwasi Osei", "title": "Oyokohene", "photo": "birs-osei.jpg"},
-    {"name": "Baffour Agyei Ahenkan", "title": "Dwantoahene", "photo": "birs-dwanto.jpg"},
-    {"name": "Baffour Yaw Amakye Badu", "title": "Ankobeahene", "photo": "Nana-Yaw-Amakye-Badu-1.jpg"},
-    {"name": "Nana Akwasi Agyekum", "title": "Nsumankwahene", "photo": "birs-agyekum.jpg"},
-    {"name": "Nana Kwabena Boakye Kaakyire", "title": "Mmrantɛhene", "photo": "Nana-Kwabena-Boakye-kaakyire-1-1.jpg"},
-    {"name": "Barima Osei Kofi", "title": "Sompahene", "photo": "Barima-Osei.jpg"},
-    {"name": "Barimaba Akwasi Owusu Adoumi", "title": "Apagyahene", "photo": "birs-adoumi.jpg"},
-    {"name": "Oheneba Kofi Boakye", "title": "Abrafuohene", "photo": "birs-boakye.jpg"},
-    {"name": "Nana Akwasi Dankwa", "title": "Okyeame", "photo": "akwasi-dankwa.jpg"}
+    {
+      "name": "Daasebre Ohenebeng",
+      "title": "Nifahene",
+      "photo": "div-nifa-ohenebeng.jpg"
+    },
+    {
+      "name": "Baffour Kofi Oduro",
+      "title": "Krontihene",
+      "photo": "birs-oduro.jpg"
+    },
+    {
+      "name": "Nana Kwabena Afriyie",
+      "title": "Akwamuhene",
+      "photo": "akw-afriyie.jpg"
+    },
+    {
+      "name": "Nana Yaw Afriyie Adede",
+      "title": "Benkumhene",
+      "photo": "birs-adade.jpg"
+    },
+    {
+      "name": "Nana Kwabena Osei",
+      "title": "Gyaasehene",
+      "photo": "div-gyaase-kwabena-osei.jpg"
+    },
+    {
+      "name": "Nana Poku Boadi Yiadom",
+      "title": "Adontenhene",
+      "photo": "div-adonten-yiadom.jpg"
+    },
+    {
+      "name": "Oheneba Dwaben Boateng",
+      "title": "Akyempim / Kyidomhene",
+      "photo": "birs-oheneba.jpg"
+    },
+    {
+      "name": "Nana Kusi Kyeremanteng",
+      "title": "Manwerehene",
+      "photo": "mag-kyeremateng.jpg"
+    },
+    {
+      "name": "Nana Kwasi Osei",
+      "title": "Oyokohene",
+      "photo": "birs-osei.jpg"
+    },
+    {
+      "name": "Baffour Agyei Ahenkan",
+      "title": "Dwantoahene",
+      "photo": "birs-dwanto.jpg"
+    },
+    {
+      "name": "Baffour Yaw Amakye Badu",
+      "title": "Ankobeahene",
+      "photo": "Nana-Yaw-Amakye-Badu-1.jpg"
+    },
+    {
+      "name": "Nana Akwasi Agyekum",
+      "title": "Nsumankwahene",
+      "photo": "birs-agyekum.jpg"
+    },
+    {
+      "name": "Nana Kwabena Boakye Kaakyire",
+      "title": "Mmrantɛhene",
+      "photo": "Nana-Kwabena-Boakye-kaakyire-1-1.jpg"
+    },
+    {
+      "name": "Barima Osei Kofi",
+      "title": "Sompahene",
+      "photo": "Barima-Osei.jpg"
+    },
+    {
+      "name": "Barimaba Akwasi Owusu Adoumi",
+      "title": "Apagyahene",
+      "photo": "birs-adoumi.jpg"
+    },
+    {
+      "name": "Oheneba Kofi Boakye",
+      "title": "Abrafuohene",
+      "photo": "birs-boakye.jpg"
+    },
+    {
+      "name": "Nana Akwasi Dankwa",
+      "title": "Okyeame",
+      "photo": "akwasi-dankwa.jpg"
+    }
   ],
-
   "exec-queens": [
-    {"name": "Nana Akosua Ako Pomaa", "title": "Krontihemaa", "photo": "birs-akopomaa.jpg"},
-    {"name": "Ohemaa Abena Sarfowaa", "title": "Akwamuhemaa", "photo": "akw-sarfowaa.jpg"},
-    {"name": "Nana Adwoah Adjeiwaa Asantewaa Manu", "title": "Adontenhemaa", "photo": "div-adonten-adjeiwaa.jpg"},
-    {"name": "Nana Nyarko Abronoma", "title": "Benkumhemaa", "photo": "mag-abronoma.jpg"},
-    {"name": "Nana Abena Asantewaa", "title": "Kyidomhemaa", "photo": "birs-asantewaa.jpg"},
-    {"name": "Nana Darkowaa", "title": "Gyaasehemaa", "photo": "div-gyaase-darkowaa.jpg"},
-    {"name": "Nana Ama Obuor", "title": "Nifahemaa", "photo": "div-nifa-obuor.jpg"},
-    {"name": "Nana Afrakoma Sika I", "title": "Oyokohemaa", "photo": "birs-afrakoma.jpg"},
-    {"name": "Nana Obaa Yaa Achia", "title": "Nkosuohemaa", "photo": "obaa-yaa-achia.jpg"},
-    {"name": "Nana Agyeiwaa Baffour Ababio II", "title": "Iowa Hemaa", "photo": "mag-agyeiwaa.jpg"},
-    {"name": "Maame Abena Pokuwaa", "title": "Ohene Maame", "photo": "Maame-Abena-Pokuwaa.jpg"}
+    {
+      "name": "Nana Akosua Ako Pomaa",
+      "title": "Krontihemaa",
+      "photo": "birs-akopomaa.jpg"
+    },
+    {
+      "name": "Ohemaa Abena Sarfowaa",
+      "title": "Akwamuhemaa",
+      "photo": "akw-sarfowaa.jpg"
+    },
+    {
+      "name": "Nana Adwoah Adjeiwaa Asantewaa Manu",
+      "title": "Adontenhemaa",
+      "photo": "div-adonten-adjeiwaa.jpg"
+    },
+    {
+      "name": "Nana Nyarko Abronoma",
+      "title": "Benkumhemaa",
+      "photo": "mag-abronoma.jpg"
+    },
+    {
+      "name": "Nana Abena Asantewaa",
+      "title": "Kyidomhemaa",
+      "photo": "birs-asantewaa.jpg"
+    },
+    {
+      "name": "Nana Darkowaa",
+      "title": "Gyaasehemaa",
+      "photo": "div-gyaase-darkowaa.jpg"
+    },
+    {
+      "name": "Nana Ama Obuor",
+      "title": "Nifahemaa",
+      "photo": "div-nifa-obuor.jpg"
+    },
+    {
+      "name": "Nana Afrakoma Sika I",
+      "title": "Oyokohemaa",
+      "photo": "birs-afrakoma.jpg"
+    },
+    {
+      "name": "Nana Obaa Yaa Achia",
+      "title": "Nkosuohemaa",
+      "photo": "obaa-yaa-achia.jpg"
+    },
+    {
+      "name": "Nana Agyeiwaa Baffour Ababio II",
+      "title": "Iowa Hemaa",
+      "photo": "mag-agyeiwaa.jpg"
+    },
+    {
+      "name": "Maame Abena Pokuwaa",
+      "title": "Ohene Maame",
+      "photo": "Maame-Abena-Pokuwaa.jpg"
+    }
   ],
-
   "exec-officers": [
-    {"name": "Nana Ama Serwaa", "title": "Welfare Director", "photo": "Ohemaa-Ama-Serwaa.jpg"},
-    {"name": "Mary Mensah Sogbe", "title": "Director of Operations", "photo": "birs-mary.jpg"},
-    {"name": "Millicent Ntiamoah", "title": "Assistant Director of Operations", "photo": "mag-ntiamoah.jpg"},
-    {"name": "Obatanpa Akosua Serwaa Bonsu", "title": "Program Director / Women Organizer", "photo": "Akosua-Serwaa.jpg"},
-    {"name": "Abena Bredu", "title": "Culture / Programming Coordinator", "photo": "abena-bredu.jpg"},
-    {"name": "Mrs. Millicent Antwi Agyimang", "title": "Financial Secretary, Investment & Welfare", "photo": "Millicent-Antwi-Agyimang.jpg"},
-    {"name": "Maame Konadu", "title": "AACM Chaplain", "photo": "Maame-Konadu.jpg"},
-    {"name": "Mrs. Akua Akyaa Ofosuhene", "title": "Youth Coordinator", "photo": "akua-akyaa-b.jpg"},
-    {"name": "Sabina Antwi", "title": "Welfare", "photo": "sabina-antwi.jpg"},
-    {"name": "Maggie Ennin", "title": "Welfare", "photo": "maggie-ennin-1.jpg"}
+    {
+      "name": "Nana Ama Serwaa",
+      "title": "Welfare Director",
+      "photo": "Ohemaa-Ama-Serwaa.jpg"
+    },
+    {
+      "name": "Mary Mensah Sogbe",
+      "title": "Director of Operations",
+      "photo": "birs-mary.jpg"
+    },
+    {
+      "name": "Millicent Ntiamoah",
+      "title": "Assistant Director of Operations",
+      "photo": "mag-ntiamoah.jpg"
+    },
+    {
+      "name": "Obatanpa Akosua Serwaa Bonsu",
+      "title": "Program Director / Women Organizer",
+      "photo": "Akosua-Serwaa.jpg"
+    },
+    {
+      "name": "Abena Bredu",
+      "title": "Culture / Programming Coordinator",
+      "photo": "abena-bredu.jpg"
+    },
+    {
+      "name": "Mrs. Millicent Antwi Agyimang",
+      "title": "Financial Secretary, Investment & Welfare",
+      "photo": "Millicent-Antwi-Agyimang.jpg"
+    },
+    {
+      "name": "Maame Konadu",
+      "title": "AACM Chaplain",
+      "photo": "Maame-Konadu.jpg"
+    },
+    {
+      "name": "Mrs. Akua Akyaa Ofosuhene",
+      "title": "Youth Coordinator",
+      "photo": "akua-akyaa-b.jpg"
+    },
+    {
+      "name": "Sabina Antwi",
+      "title": "Welfare",
+      "photo": "sabina-antwi.jpg"
+    },
+    {
+      "name": "Maggie Ennin",
+      "title": "Welfare",
+      "photo": "maggie-ennin-1.jpg"
+    }
   ],
-
   "exec-hospitality": [
-    {"name": "Madam Akua Nyarko", "title": "Inaugural Hospitality Team", "photo": "Akua-Nyarko.jpg"},
-    {"name": "Obaapa Konadu", "title": "Hospitality Team", "photo": "Obaapa-Konadu.jpg"},
-    {"name": "Diana Asibey Mensah", "title": "Hospitality Team", "photo": "diana-asibey-mensah.jpeg"},
-    {"name": "Georgina Appiah", "title": "Hospitality Team", "photo": "georgina-appiah.jpg"},
-    {"name": "Maame Konadu Kantanka", "title": "Hospitality Team", "photo": "maame-konadu-kantanka-.jpg"},
-    {"name": "Maame Adwoa Boatemaa", "title": "Hospitality Team", "photo": "maame-adwoa-boatemaa.jpg"}
+    {
+      "name": "Madam Akua Nyarko",
+      "title": "Inaugural Hospitality Team",
+      "photo": "Akua-Nyarko.jpg"
+    },
+    {
+      "name": "Obaapa Konadu",
+      "title": "Hospitality Team",
+      "photo": "Obaapa-Konadu.jpg"
+    },
+    {
+      "name": "Diana Asibey Mensah",
+      "title": "Hospitality Team",
+      "photo": "diana-asibey-mensah.jpeg"
+    },
+    {
+      "name": "Georgina Appiah",
+      "title": "Hospitality Team",
+      "photo": "georgina-appiah.jpg"
+    },
+    {
+      "name": "Maame Konadu Kantanka",
+      "title": "Hospitality Team",
+      "photo": "maame-konadu-kantanka-.jpg"
+    },
+    {
+      "name": "Maame Adwoa Boatemaa",
+      "title": "Hospitality Team",
+      "photo": "maame-adwoa-boatemaa.jpg"
+    }
   ],
-
   "elders": [
-    {"name": "Nana Aboagye Manu", "title": "Chicago Asantefoɔ Abusuapanin", "photo": "studio-nana-aboagye-manu.jpg"},
-    {"name": "Abusuapanin Nana Yaw Asamoah", "title": "Council of Elders · Former Krontihene", "photo": "elder-yaw-asamoah.jpg"},
-    {"name": "Abusuapanin Nana Kofi Opoku (Joe Lee)", "title": "Council of Elders", "photo": "elder-kofi-opoku.jpg"},
-    {"name": "Obaapanin Abena Achiaa", "title": "Council of Elders", "photo": "birs-achiaa.jpg"},
-    {"name": "Obaapanin Betty Ama Agyeman", "title": "Council of Elders", "photo": "studio-obaapanin-betty-ama-agyeman.jpg"},
-    {"name": "Obaapanin Sally Amoo-Gottfried Owusu", "title": "Council of Elders", "photo": "elder-sally-owusu.jpg"},
-    {"name": "Nana Antwi Boasiako", "title": "Council of Elders", "photo": "studio-nana-antwi-boasiako.jpg"},
-    {"name": "Obaapanin Nana Adwoa Afriyie Dwomoh", "title": "Council of Elders", "photo": "elder-nana-adwo-afriyie-dwomoh.jpg"},
-    {"name": "Nana Kwaku Duah II", "title": "Council of Elders", "photo": "studio-nana-kwaku-duah-ii.jpg"}
+    {
+      "name": "Nana Aboagye Manu",
+      "title": "Chicago Asantefoɔ Abusuapanin",
+      "photo": "studio-nana-aboagye-manu.jpg"
+    },
+    {
+      "name": "Abusuapanin Nana Yaw Asamoah",
+      "title": "Council of Elders · Former Krontihene",
+      "photo": "elder-yaw-asamoah.jpg"
+    },
+    {
+      "name": "Abusuapanin Nana Kofi Opoku (Joe Lee)",
+      "title": "Council of Elders",
+      "photo": "elder-kofi-opoku.jpg"
+    },
+    {
+      "name": "Obaapanin Abena Achiaa",
+      "title": "Council of Elders",
+      "photo": "birs-achiaa.jpg"
+    },
+    {
+      "name": "Obaapanin Betty Ama Agyeman",
+      "title": "Council of Elders",
+      "photo": "studio-obaapanin-betty-ama-agyeman.jpg"
+    },
+    {
+      "name": "Obaapanin Sally Amoo-Gottfried Owusu",
+      "title": "Council of Elders",
+      "photo": "elder-sally-owusu.jpg"
+    },
+    {
+      "name": "Nana Antwi Boasiako",
+      "title": "Council of Elders",
+      "photo": "studio-nana-antwi-boasiako.jpg"
+    },
+    {
+      "name": "Obaapanin Nana Adwoa Afriyie Dwomoh",
+      "title": "Council of Elders",
+      "photo": "elder-nana-adwo-afriyie-dwomoh.jpg"
+    },
+    {
+      "name": "Nana Kwaku Duah II",
+      "title": "Council of Elders",
+      "photo": "studio-nana-kwaku-duah-ii.jpg"
+    }
   ],
-
   "royalty": [
-    {"name": "Nana Adututu Bofah", "title": "Akwamuhene of Atronie Traditional Council (Bono)", "photo": "studio-nana-adututu-bofah.jpg"},
-    {"name": "Nana Adjoa Boatemaa Nsutaman", "title": "Nkosuohemaa", "photo": "studio-nana-adjoa-boatemaa-nsutaman.jpg"},
-    {"name": "Nana Kwaku Baafi Antwi", "title": "Otumfuo Buabasa Aboafohene · Organizer for Pinanko Gyase Adikrofoɔ", "photo": "studio-nana-kwaku-baafi-antwi.jpg"},
-    {"name": "Nana Ampong Bosomprah", "title": "Otumfuo Bosompra", "photo": "studio-nana-ampong-bosomprah.jpg"},
-    {"name": "Nana Ohemaa Akosua Abuyaa Boaduwaa", "title": "Kumasi-Chrapatre Nahniso Hemaa", "photo": "studio-nana-ohemaa-akosua-abuyaa-boaduwaa.jpg"},
-    {"name": "Nana Kwame Mensah", "title": "Asante Bogyawe Adontenhene", "photo": "studio-nana-kwame-mensah.jpg"}
+    {
+      "name": "Nana Adututu Bofah",
+      "title": "Akwamuhene of Atronie Traditional Council (Bono)",
+      "photo": "studio-nana-adututu-bofah.jpg"
+    },
+    {
+      "name": "Nana Adjoa Boatemaa Nsutaman",
+      "title": "Nkosuohemaa",
+      "photo": "studio-nana-adjoa-boatemaa-nsutaman.jpg"
+    },
+    {
+      "name": "Nana Kwaku Baafi Antwi",
+      "title": "Otumfuo Buabasa Aboafohene · Organizer for Pinanko Gyase Adikrofoɔ",
+      "photo": "studio-nana-kwaku-baafi-antwi.jpg"
+    },
+    {
+      "name": "Nana Ampong Bosomprah",
+      "title": "Otumfuo Bosompra",
+      "photo": "studio-nana-ampong-bosomprah.jpg"
+    },
+    {
+      "name": "Nana Ohemaa Akosua Abuyaa Boaduwaa",
+      "title": "Kumasi-Chrapatre Nahniso Hemaa",
+      "photo": "studio-nana-ohemaa-akosua-abuyaa-boaduwaa.jpg"
+    },
+    {
+      "name": "Nana Kwame Mensah",
+      "title": "Asante Bogyawe Adontenhene",
+      "photo": "studio-nana-kwame-mensah.jpg"
+    }
   ],
-
   "former": [
-    {"name": "Nana Addai Baffour", "title": "Former Chicago Asantefoɔhene", "photo": "studio-nana-addai-baffour.jpg"},
-    {"name": "Ohemaa Abena Amponsah", "title": "Former Asantefoɔhemaa", "photo": "studio-ohemaa-abena-amponsah.jpg"},
-    {"name": "Nana Yaw Barnieh Agyeman", "title": "Former Sanaahene", "photo": "studio-nana-yaw-barnieh-agyeman.jpg"},
-    {"name": "Nana Yaw Sarfo", "title": "Former Sanaahene", "photo": "studio-nana-yaw-sarfo.jpg"},
-    {"name": "Nana Aboagye Sadic Bosompem", "title": "Former Secretary", "photo": "nana-aboagye-sadic.jpg"}
+    {
+      "name": "Nana Addai Baffour",
+      "title": "Former Chicago Asantefoɔhene",
+      "photo": "studio-nana-addai-baffour.jpg"
+    },
+    {
+      "name": "Ohemaa Abena Amponsah",
+      "title": "Former Asantefoɔhemaa",
+      "photo": "studio-ohemaa-abena-amponsah.jpg"
+    },
+    {
+      "name": "Nana Yaw Barnieh Agyeman",
+      "title": "Former Sanaahene",
+      "photo": "studio-nana-yaw-barnieh-agyeman.jpg"
+    },
+    {
+      "name": "Nana Yaw Sarfo",
+      "title": "Former Sanaahene",
+      "photo": "studio-nana-yaw-sarfo.jpg"
+    },
+    {
+      "name": "Nana Aboagye Sadic Bosompem",
+      "title": "Former Secretary",
+      "photo": "nana-aboagye-sadic.jpg"
+    }
   ]
 }
