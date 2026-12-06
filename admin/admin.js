@@ -15,6 +15,7 @@ const CONFIG = {
 
 const FILES = {
   gallery: 'src/data/gallery-uploads.json',
+  hero: 'src/data/hero.json',
   events: 'src/data/events.json',
   people: 'src/data/leadership.json',
   settings: 'src/data/settings.json',
@@ -548,6 +549,121 @@ function renderGallery(c) {
 }
 const validateGallery = (d) => ((d.photos || []).some((p) => !String(p.alt || '').trim()) ? 'Describe every photo before publishing (the "What the photo shows" box).' : '');
 
+/* ---------- Hero pictures ---------- */
+const HERO_LABELS = ['Heritage', 'Our work', 'Our impact'];
+const clamp100 = (n) => Math.max(0, Math.min(100, Math.round(n)));
+
+/* A photo in a frame the shape of the website's hero. Drag the photo, or use the sliders, to choose what stays in view. */
+function positioner(src, pos, aspect, label) {
+  const frame = h('div', { class: 'pos-frame', style: `aspect-ratio:${aspect}`, tabindex: 0, role: 'group', 'aria-label': label + ' preview. Drag the photo, or use the arrow keys.' },
+    h('img', { src, alt: '', draggable: 'false' }));
+  const img = frame.firstChild;
+  const apply = () => { img.style.objectPosition = `${pos.x}% ${pos.y}%`; };
+  apply();
+  let drag = null;
+  frame.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, px: pos.x, py: pos.y }; frame.setPointerCapture(e.pointerId); });
+  frame.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const r = frame.getBoundingClientRect();
+    const iw = img.naturalWidth || 1, ih = img.naturalHeight || 1;
+    const scale = Math.max(r.width / iw, r.height / ih);
+    const slackX = iw * scale - r.width, slackY = ih * scale - r.height;
+    // moving the pointer right should move the photo right, so the focus point moves left
+    if (slackX > 1) pos.x = clamp100(drag.px - ((e.clientX - drag.x) / slackX) * 100);
+    if (slackY > 1) pos.y = clamp100(drag.py - ((e.clientY - drag.y) / slackY) * 100);
+    apply(); pos.onchange && pos.onchange();
+  });
+  const end = () => { drag = null; };
+  frame.addEventListener('pointerup', end); frame.addEventListener('pointercancel', end);
+  frame.addEventListener('keydown', (e) => {
+    const d = { ArrowLeft: [-3, 0], ArrowRight: [3, 0], ArrowUp: [0, -3], ArrowDown: [0, 3] }[e.key];
+    if (!d) return;
+    e.preventDefault(); pos.x = clamp100(pos.x + d[0]); pos.y = clamp100(pos.y + d[1]); apply(); pos.onchange && pos.onchange();
+  });
+  frame.refresh = apply;
+  return frame;
+}
+
+function heroDialog(c, index) {
+  const list = c.draft.slides || (c.draft.slides = []);
+  const sl = index === undefined ? {} : list[index];
+  const pos = { x: sl.x ?? 50, y: sl.y ?? 14 };
+  let fresh = null; // a newly chosen photo
+  const startPath = sl.image ? String(sl.image).replace(/^\//, '') : '';
+  let src = startPath ? imageUrl(startPath) : '';
+  const frames = h('div', { class: 'pos-pair' });
+  const makeFrames = () => {
+    frames.replaceChildren(
+      h('div', null, positioner(src, pos, '16 / 9', 'Computer'), h('span', { class: 'hint' }, 'Computer screen')),
+      h('div', { class: 'phone' }, positioner(src, pos, '3 / 4', 'Phone'), h('span', { class: 'hint' }, 'Phone')));
+  };
+  const sx = h('input', { type: 'range', min: 0, max: 100, value: pos.x, 'aria-label': 'Left to right' });
+  const sy = h('input', { type: 'range', min: 0, max: 100, value: pos.y, 'aria-label': 'Up and down' });
+  const sync = () => { sx.value = pos.x; sy.value = pos.y; };
+  const refresh = () => frames.querySelectorAll('.pos-frame').forEach((f) => f.refresh());
+  pos.onchange = () => { sync(); refresh(); };
+  sx.addEventListener('input', () => { pos.x = +sx.value; refresh(); });
+  sy.addEventListener('input', () => { pos.y = +sy.value; refresh(); });
+  if (src) makeFrames(); else frames.append(h('p', { class: 'empty' }, 'Choose a photo to position it.'));
+  const file = h('input', { type: 'file', accept: 'image/*', id: 'f-hero' });
+  file.addEventListener('change', async () => {
+    if (!file.files[0]) return;
+    try {
+      fresh = await preparePhoto(file.files[0], 2400);
+      src = fresh.preview;
+      const im = new Image(); im.src = fresh.preview; await im.decode().catch(() => {});
+      fresh.w = im.naturalWidth; fresh.h = im.naturalHeight;
+      makeFrames();
+    } catch (e) { toast(e.message, 'bad'); }
+  });
+  openDialog(index === undefined ? 'New hero picture' : 'Edit hero picture', [
+    h('label', { for: 'f-hero' }, h('b', null, startPath ? 'Replace the photo' : 'Photo'), file, h('span', { class: 'hint' }, 'A wide photo works best. Large photos are resized.')),
+    frames,
+    h('div', { class: 'two' },
+      h('label', null, h('b', null, 'Left ⟷ right'), sx), h('label', null, h('b', null, 'Up ↕ down'), sy)),
+    h('p', { class: 'hint' }, 'Drag the photo in either preview, or use the sliders. Each preview shows what visitors will see on that screen.'),
+    h('div', { class: 'two' }, h('label', { for: 'f-label' }, h('b', null, 'Group'), h('select', { name: 'label', id: 'f-label' }, HERO_LABELS.slice(0, 2).map((l) => h('option', { value: l, selected: l === (sl.label || 'Heritage') }, l)))),
+      field('Caption under the photo', 'cap', sl.cap, { required: true, hint: 'One short line.' })),
+    field('What the photo shows', 'alt', sl.alt, { required: true, multiline: true, hint: 'For visitors who cannot see it.' }),
+  ], (fd) => {
+    const out = { ...sl };
+    out.label = String(fd.get('label') || 'Heritage');
+    out.cap = String(fd.get('cap') || '').trim();
+    out.alt = String(fd.get('alt') || '').trim();
+    if (!out.cap || !out.alt) return 'Fill in the caption and what the photo shows.';
+    if (!fresh && !sl.image) return 'Choose a photo.';
+    if (fresh) {
+      const path = `assets/img/hero/uploads/${slug(out.cap)}-${Date.now().toString(36)}.jpg`;
+      localPreviews.set(path, fresh.preview);
+      c.uploads.push({ path, base64: fresh.base64 });
+      out.image = path; out.w = fresh.w; out.h = fresh.h;
+      delete out.srcset; delete out.phone;
+    }
+    out.x = pos.x; out.y = pos.y;
+    if (index === undefined) list.push(out); else list[index] = out;
+    changed();
+    return '';
+  });
+}
+function renderHero(c) {
+  const list = c.draft.slides || (c.draft.slides = []);
+  $('#view').replaceChildren(
+    h('div', { class: 'head' }, h('div', null, h('p', { class: 'eyebrow' }, 'Content'), h('h1', null, 'Hero ', h('em', null, 'pictures.')),
+      h('p', null, 'The photos that fade in and out across the top of the home page, in this order. Choose what stays in view on a computer and on a phone. The hospital and books slide always comes last.')),
+      h('a', { class: 'btn btn--ghost btn--sm', href: CONFIG.site, target: '_blank', rel: 'noopener' }, 'Open the home page ↗')),
+    h('div', { class: 'card' },
+      h('div', { class: 'subhead' }, h('h2', null, 'Slides'), h('button', { type: 'button', class: 'btn btn--gold btn--sm', onclick: () => heroDialog(c) }, '+ Add picture')),
+      list.length ? h('div', { class: 'list' }, list.map((s, i) => {
+        const p = String(s.image || '').replace(/^\//, '');
+        return h('div', { class: 'item' },
+          h('img', { class: 'wide', src: imageUrl(p), alt: '', loading: 'lazy', style: `object-position:${s.x ?? 50}% ${s.y ?? 14}%` }),
+          h('div', { class: 'body' }, h('div', { class: 't' }, s.cap), h('div', { class: 's' }, `${s.label || 'Heritage'} · slide ${i + 1} of ${list.length}`)),
+          h('div', { class: 'ctl' }, h('button', { type: 'button', class: 'btn btn--ghost btn--sm', onclick: () => heroDialog(c, i) }, 'Edit & position'),
+            ...moveBtns(list, i), removeBtn(list, i, `"${s.cap}"`)));
+      })) : h('p', { class: 'empty' }, 'No pictures. Add at least one.')));
+}
+const validateHero = (d) => ((d.slides || []).length ? '' : 'Keep at least one hero picture.');
+
 /* ---------- Events ---------- */
 function eventDialog(c, listKey, index) {
   const list = c.draft[listKey] || (c.draft[listKey] = []);
@@ -692,6 +808,7 @@ const VIEWS = {
   communications: () => viewCommunications(),
   donations: () => viewDonations(),
   analytics: () => viewAnalytics(),
+  hero: () => openSection('hero pictures', FILES.hero, renderHero).then(() => { if (current) current.validate = validateHero; }),
   gallery: () => openSection('gallery photos', FILES.gallery, renderGallery).then(() => { if (current) current.validate = validateGallery; }),
   events: () => openSection('events', FILES.events, renderEvents),
   people: () => openSection('chiefs and officers', FILES.people, renderPeople),

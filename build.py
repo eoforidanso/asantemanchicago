@@ -28,7 +28,7 @@ def _photo(p):
     return html.escape(_photo_name(p), quote=True)
 
 PAGES = ROOT / "src" / "pages"
-VERSION = "57"  # bump when CSS/JS change so browsers fetch the new files
+VERSION = "58"  # bump when CSS/JS change so browsers fetch the new files
 
 PHONE_DISPLAY = "(224) 334-6661"
 PHONE_TEL = "+12243346661"
@@ -441,6 +441,44 @@ def _variant(src, out, width):
         return None
 
 
+def hero_slides():
+    """The home-page hero photos, from src/data/hero.json (edited in the admin's Hero pictures page)."""
+    try:
+        slides = json.loads((ROOT / "src/data/hero.json").read_text()).get("slides", [])
+    except Exception:
+        return ""
+    img_ok = re.compile(r"^assets/img/[\w./-]+\.(?:jpg|jpeg|png|webp)$")
+    set_ok = re.compile(r"^[\w./-]+ \d+w(?:, [\w./-]+ \d+w)*$")
+    out = []
+    for sl in slides:
+        img = str(sl.get("image", "")).lstrip("/")
+        if not img_ok.match(img) or not (ROOT / img).is_file():
+            continue
+        first = not out
+        e = lambda k: html.escape(str(sl.get(k, "")).strip(), quote=True)
+        pos = ""
+        try:
+            x, y = float(sl["x"]), float(sl["y"])
+            if 0 <= x <= 100 and 0 <= y <= 100:
+                pos = f' style="--pos: {x:g}% {y:g}%"'
+        except (KeyError, TypeError, ValueError):
+            pass
+        srcset = str(sl.get("srcset", "")).strip()
+        srcset = f' srcset="{html.escape(srcset)}" sizes="100vw"' if set_ok.match(srcset) else ""
+        wh = ""
+        if isinstance(sl.get("w"), int) and isinstance(sl.get("h"), int):
+            wh = f' width="{sl["w"]}" height="{sl["h"]}"'
+        load = ' fetchpriority="high"' if first else ' loading="lazy"'
+        tag = f'<img src="{html.escape(img)}"{srcset} alt="{e("alt")}"{wh}{load}{pos}>'
+        phone = str(sl.get("phone", "")).lstrip("/")
+        if img_ok.match(phone) and (ROOT / phone).is_file():
+            tag = f'<picture>\n          <source media="(max-width: 700px)" srcset="{html.escape(phone)}">\n          {tag}\n        </picture>'
+        out.append(
+            f'      <figure class="hr-slide{" is-on" if first else ""}" data-label="{e("label") or "Heritage"}" data-cap="{e("cap")}">\n        {tag}\n      </figure>'
+        )
+    return "\n".join(out)
+
+
 def gallery_uploads():
     try:
         photos = json.loads((ROOT / "src/data/gallery-uploads.json").read_text()).get("photos", [])
@@ -635,6 +673,11 @@ def build():
         body = body.replace("<!--events:home-->", events_block("home")).replace("<!--events:page-->", events_block("page")).replace("<!--events:recent-->", events_recent())
         body = body.replace("<!--donate-->", donate_block())
         body = body.replace("<!--gallery:uploads-->", gallery_uploads())
+        if "<!--heroslides-->" in body:
+            slides_html = hero_slides()
+            body = body.replace("<!--heroslides-->", slides_html)
+            if not slides_html:  # no photo slides: let the impact slide lead
+                body = body.replace('class="hr-slide hr-slide--impact"', 'class="hr-slide hr-slide--impact is-on"')
         body = body.replace("<!--register-->", register()).replace("<!--akwasidae-->", akwasidae())
         body = re.sub(r"<!--court:([\w-]+)-->", lambda mm: court(mm.group(1)), body)
         body = body.replace("<!--courtdata-->", '<script type="application/json" id="court-data">' + json.dumps(court_data(), ensure_ascii=False).replace("</", "<\\/") + "</script>")

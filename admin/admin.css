@@ -228,3 +228,13 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--g
   .tile:nth-child(odd) { border-left: 0; }
   .tile:nth-child(n+3) { border-top: 1px solid var(--line); }
 }
+
+/* hero positioner */
+.pos-pair { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; align-items: start; }
+.pos-frame { overflow: hidden; border-radius: 10px; border: 1px solid var(--line-2); background: var(--ink-2); cursor: grab; touch-action: none; }
+.pos-frame:active { cursor: grabbing; }
+.pos-frame img { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; pointer-events: none; }
+.pos-pair .hint { display: block; margin-top: 4px; text-align: center; }
+.dlg input[type=range] { width: 100%; accent-color: var(--gold-b); }
+.item img.wide { width: 96px; height: 54px; border-radius: 8px; object-fit: cover; background: var(--card); border: 1px solid var(--line); }
+@media (max-width: 560px) { .pos-pair { grid-template-columns: 1fr; } }

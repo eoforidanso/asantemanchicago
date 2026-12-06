@@ -5,7 +5,7 @@
 //   - serves the admin dashboard (it fetches admin/index.html, admin.css, admin.js and site images
 //     from the live website, so the dashboard is still edited in the website's repository), and
 //   - publishes changes to the website's GitHub repository with one stored key, recording the
-//     admin's email on each change. Only the four data files and new .jpg photos can be written.
+//     admin's email on each change. Only the five data files and new .jpg photos can be written.
 //
 // Settings (Cloudflare > this Worker > Settings > Variables and Secrets):
 //   GITHUB_TOKEN        Secret. A fine-grained GitHub token for eoforidanso/asantemanchicago only,
@@ -21,8 +21,9 @@ const DATA_FILES = new Set([
   'src/data/events.json',
   'src/data/leadership.json',
   'src/data/settings.json',
+  'src/data/hero.json',
 ]);
-const PHOTO_PATH = /^assets\/img\/(gallery\/uploads|people)\/[a-z0-9][a-z0-9-]{0,80}\.jpg$/;
+const PHOTO_PATH = /^assets\/img\/(gallery\/uploads|hero\/uploads|people)\/[a-z0-9][a-z0-9-]{0,80}\.jpg$/;
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 
 /* ---------- responses ---------- */

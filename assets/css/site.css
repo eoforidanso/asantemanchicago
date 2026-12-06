@@ -1355,6 +1355,7 @@ p, li { hanging-punctuation: first; }
 .hr-slide.is-on { opacity: 1; }
 .hr-slide picture { display: block; width: 100%; height: 100%; }
 .hr-slide > img { object-position: var(--pos, 50% 14%); }
+.hr-slide img[style*="--pos"] { object-position: var(--pos); }
 .hr-slide--impact { background: radial-gradient(70% 62% at 50% 52%, #3b2b19 0%, #1d150d 62%, #15100b 100%); display: grid; place-items: center; }
 .hr-slide--impact::before { content: ""; position: absolute; inset: 0; opacity: .5; background: radial-gradient(40% 30% at 50% 55%, rgba(201,161,74,.22), transparent 70%); }
 .impact-pair { position: relative; display: flex; align-items: center; gap: clamp(14px, 2vw, 28px); height: min(36vh, 340px); margin-top: 4vh; }
