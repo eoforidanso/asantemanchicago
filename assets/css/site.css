@@ -1545,3 +1545,16 @@ p, li { hanging-punctuation: first; }
 .themes button:hover { border-color: var(--gold, #a8812f); }
 .themes button[aria-pressed="true"] { background: var(--ink, #15100b); border-color: var(--ink, #15100b); color: var(--gold-bright, #e0b85a); }
 .shot[hidden] { display: none; }
+
+/* Chief and queen mother profiles */
+.profile { margin-top: 10px; text-align: left; }
+.profile summary { list-style: none; cursor: pointer; text-align: center; font: 600 12px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); padding: 6px 0; }
+.profile summary::-webkit-details-marker { display: none; }
+.profile summary::after { content: " +"; }
+.profile[open] summary::after { content: " \2212"; }
+.paper .profile summary, .section:not(.dark):not(.cocoa) .profile summary { color: var(--maroon); }
+.profile-body { margin-top: 6px; padding: 12px 14px; border: 1px solid rgba(128,128,128,.32); border-radius: 12px; font-size: 14px; line-height: 1.55; }
+.profile-body dl { margin: 0 0 8px; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
+.profile-body dt { font-weight: 600; opacity: .75; }
+.profile-body dd { margin: 0; }
+.profile-body p { margin: 8px 0 0; }

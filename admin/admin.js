@@ -311,7 +311,8 @@ function rosterStats(ppl) {
   const missing = GROUPS.reduce((s, [k]) => s + (ppl[k] || []).filter((p) => !p.photo).length, 0);
   const chiefs = (ppl['exec-chiefs'] || []).length + (ppl['exec-stool'] || []).length + (ppl['exec-queens'] || []).length;
   const officers = (ppl['exec-officers'] || []).length + (ppl['exec-hospitality'] || []).length;
-  return { groups, missing, chiefs, officers, total: groups.reduce((s, x) => s + x.n, 0), former: (ppl.former || []).length };
+  const profiles = GROUPS.filter(([k]) => k !== 'former').reduce((n, [k]) => n + (ppl[k] || []).filter((p) => p.bio || p.clan || p.hometown || p.since).length, 0);
+  return { profiles, groups, missing, chiefs, officers, total: groups.reduce((s, x) => s + x.n, 0), former: (ppl.former || []).length };
 }
 function daysUntil(dateStr) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr || '');
@@ -425,7 +426,8 @@ async function viewHome() {
     h('p', { class: 'muted' }, `${r.total} people across ${r.groups.length} groups, plus ${r.former} past executives`),
     h('ul', { class: 'kv' }, h('li', null, 'Chiefs, queen mothers and stool', h('b', null, String(r.chiefs))), h('li', null, 'Officers and hospitality', h('b', null, String(r.officers))),
       h('li', null, 'Council of Elders', h('b', null, String((d.ppl.elders || []).length))), h('li', null, 'Enstooled royalty', h('b', null, String((d.ppl.royalty || []).length))),
-      h('li', null, 'Missing portraits', h('b', { class: r.missing ? 'bad' : 'ok' }, String(r.missing)))),
+      h('li', null, 'Missing portraits', h('b', { class: r.missing ? 'bad' : 'ok' }, String(r.missing))),
+      h('li', null, 'Profiles written', h('b', null, `${r.profiles} of ${r.total}`))),
     h('p', { class: 'muted small' }, 'Phone and email are not stored for people, so those gaps cannot be checked.'),
     h('a', { class: 'btn btn--ghost btn--sm', href: '#people' }, 'Update leadership'));
 
@@ -822,6 +824,10 @@ function personDialog(c, index) {
     frames,
     h('div', { class: 'two' }, h('label', null, h('b', null, 'Left ⟷ right'), sx), h('label', null, h('b', null, 'Up ↕ down'), sy)),
     h('p', { class: 'hint' }, 'Drag the portrait, or use the sliders, so the face sits where you want it in each frame.'),
+    h('fieldset', { class: 'prof' }, h('legend', null, 'Profile (optional)'),
+      field('About', 'bio', p.bio, { multiline: true, hint: 'A few sentences. Leave a blank line between paragraphs. Shown under "Profile" on the Executive Team page.' }),
+      h('div', { class: 'two' }, field('Clan (Abusua)', 'clan', p.clan), field('Hometown', 'hometown', p.hometown)),
+      field('Enstooled / in office since', 'since', p.since, { placeholder: 'For example: 2026' })),
   ], (fd) => {
     const name = String(fd.get('name') || '').trim();
     const title = String(fd.get('title') || '').trim();
@@ -835,6 +841,8 @@ function personDialog(c, index) {
       c.uploads.push({ path, base64: newPhoto.base64 });
       out.photo = fileName;
     }
+    for (const k of ['bio', 'clan', 'hometown', 'since']) { const v = String(fd.get(k) || '').trim(); if (v) out[k] = v; }
+    if (out.bio && out.bio.length > 2000) return 'Keep the About text under 2,000 characters.';
     if (p.x !== undefined || pos.x !== 50 || pos.y !== 0) { out.x = pos.x; out.y = pos.y; }
     if (index === undefined) list.push(out); else list[index] = out;
     changed();
@@ -855,8 +863,8 @@ function renderPeople(c) {
       list.length ? h('div', { class: 'list' }, list.map((p, i) =>
         h('div', { class: 'item' },
           h('img', { class: 'face', src: imageUrl('assets/img/people/' + baseName(p.photo)), alt: '', loading: 'lazy', style: p.x !== undefined ? `object-position:${p.x}% ${p.y}%` : null }),
-          h('div', { class: 'body' }, h('div', { class: 't' }, p.name), h('div', { class: 's' }, p.title)),
-          h('div', { class: 'ctl' }, h('button', { type: 'button', class: 'btn btn--ghost btn--sm', onclick: () => personDialog(c, i) }, 'Edit'),
+          h('div', { class: 'body' }, h('div', { class: 't' }, p.name), h('div', { class: 's' }, p.title), (p.bio || p.clan || p.hometown || p.since) ? h('span', { class: 'pill ok', style: 'margin-top:6px' }, 'Profile added') : h('span', { class: 'hint' }, 'No profile yet')),
+          h('div', { class: 'ctl' }, h('button', { type: 'button', class: 'btn btn--ghost btn--sm', onclick: () => personDialog(c, i) }, p.bio || p.clan || p.hometown || p.since ? 'Edit' : 'Edit / add profile'),
             ...moveBtns(list, i), removeBtn(list, i, p.name))))) : h('p', { class: 'empty' }, 'Nobody in this group yet.')));
 }
 

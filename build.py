@@ -28,6 +28,23 @@ def _photo(p):
     return html.escape(_photo_name(p), quote=True)
 
 
+PROFILE_FIELDS = [("clan", "Clan (Abusua)"), ("hometown", "Hometown"), ("since", "Enstooled / in office since")]
+
+
+def profile_html(p):
+    """A 'Profile' disclosure for a person whose bio or details the admin has filled in; nothing if all are blank."""
+    rows = "".join(
+        f"<dt>{label}</dt><dd>{html.escape(str(p.get(k, '')).strip())}</dd>"
+        for k, label in PROFILE_FIELDS if str(p.get(k, "")).strip()
+    )
+    bio = [b.strip() for b in str(p.get("bio", "")).strip().split("\n") if b.strip()]
+    if not rows and not bio:
+        return ""
+    paras = "".join(f"<p>{html.escape(b)}</p>" for b in bio)
+    dl = f"<dl>{rows}</dl>" if rows else ""
+    return f'\n          <details class="profile"><summary>Profile</summary><div class="profile-body">{dl}{paras}</div></details>'
+
+
 def _pos(p):
     """object-position style for a portrait the admin has repositioned (x, y in 0-100), else nothing."""
     try:
@@ -37,7 +54,7 @@ def _pos(p):
     return f' style="object-position: {x:g}% {y:g}%"' if 0 <= x <= 100 and 0 <= y <= 100 else ""
 
 PAGES = ROOT / "src" / "pages"
-VERSION = "61"  # bump when CSS/JS change so browsers fetch the new files
+VERSION = "62"  # bump when CSS/JS change so browsers fetch the new files
 
 PHONE_DISPLAY = "(224) 334-6661"
 PHONE_TEL = "+12243346661"
@@ -563,7 +580,7 @@ def court(key):
         cards.append(f"""        <div class="{cls}">
           <div class="seat-frame"><img src="assets/img/people/{_photo(p)}" alt="{name}" loading="lazy" width="315" height="350"{_pos(p)}></div>
           <div class="stool-title">{title}</div>
-          <h3>{name}</h3>
+          <h3>{name}</h3>{profile_html(p)}
         </div>""")
     extra = " court--feature" if key == "exec-stool" else ""
     return f'<div class="court{extra} reveal">\n' + "\n".join(cards) + "\n      </div>"
