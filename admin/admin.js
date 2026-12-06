@@ -158,6 +158,7 @@ async function start() {
   $('#app').hidden = false;
   $('#who-name').textContent = user.name;
   route();
+  refreshAlerts();
 }
 
 /* ---------- editing state shared by the sections ---------- */
@@ -205,6 +206,7 @@ async function publish() {
     current.sha = (await store.read(current.path)).sha;
     refreshSaveBar();
     current.render();
+    refreshAlerts();
     toast(DEMO ? 'Saved in demo mode. Nothing was published.' : 'Published. The website updates in about a minute.', 'ok');
   } catch (e) {
     toast('Publishing failed: ' + e.message, 'bad');
@@ -260,49 +262,245 @@ function removeBtn(list, i, what) {
     onclick: () => { if (window.confirm(`Remove ${what}? It leaves the website when you publish.`)) { list.splice(i, 1); changed(); } } }, '✕');
 }
 
-/* ---------- Overview ---------- */
+/* ---------- Overview and the pages around it ---------- */
+const GH_API = `https://api.github.com/repos/${CONFIG.repo}`;
+async function ghPublic(path) {
+  const r = await fetch(GH_API + path, { headers: { Accept: 'application/vnd.github+json' } });
+  if (!r.ok) throw new Error(r.status === 403 ? 'GitHub is limiting requests for a moment. Try again shortly.' : `GitHub answered ${r.status}`);
+  return r.json();
+}
+async function recentCommits(n, path) {
+  const q = path ? '&path=' + encodeURIComponent(path) : '';
+  const list = await ghPublic(`/commits?sha=${CONFIG.branch}&per_page=${n}${q}`);
+  return list.map((c) => {
+    const msg = c.commit.message.split('\n')[0];
+    const m = /^Admin \(([^)]+)\): update (.+)$/.exec(msg);
+    return { url: c.html_url, date: c.commit.author.date, admin: !!m, by: m ? m[1] : 'Website developer', what: m ? 'Updated ' + m[2] : msg };
+  });
+}
+function ago(iso) {
+  const s = Math.max(0, (Date.now() - new Date(iso)) / 1000);
+  if (s < 90) return 'just now';
+  if (s < 3600) return Math.round(s / 60) + ' min ago';
+  if (s < 86400) return Math.round(s / 3600) + ' hr ago';
+  if (s < 86400 * 14) return Math.round(s / 86400) + ' days ago';
+  return new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' });
+}
+const stamp = (iso) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const pill = (kind, text) => h('span', { class: 'pill ' + kind }, text);
+const card = (title, sub, ...kids) => h('div', { class: 'card' }, h('h2', null, title), sub ? h('p', { class: 'muted' }, sub) : null, ...kids);
+const metric = (n, label, href, opts = {}) => h('a', { class: 'tile' + (opts.off ? ' off' : ''), href }, h('span', { class: 'n' + (opts.small ? ' small' : '') }, String(n)), h('span', { class: 'l' }, label));
+const NOT_CONNECTED = 'Not connected';
+
+async function siteOnline() {
+  try { await fetch(CONFIG.site + '/?ping=' + Date.now(), { mode: 'no-cors', cache: 'no-store' }); return true; } catch (e) { return false; }
+}
+async function loadAll() {
+  const [g, ev, ppl, st] = await Promise.all([FILES.gallery, FILES.events, FILES.people, FILES.settings].map((p) => store.read(p)));
+  return { g: g.data, ev: ev.data, ppl: ppl.data, st: st.data };
+}
+function rosterStats(ppl) {
+  const groups = GROUPS.filter(([k]) => k !== 'former').map(([k, l]) => ({ k, l, n: (ppl[k] || []).length }));
+  const missing = GROUPS.reduce((s, [k]) => s + (ppl[k] || []).filter((p) => !p.photo).length, 0);
+  const chiefs = (ppl['exec-chiefs'] || []).length + (ppl['exec-stool'] || []).length + (ppl['exec-queens'] || []).length;
+  const officers = (ppl['exec-officers'] || []).length + (ppl['exec-hospitality'] || []).length;
+  return { groups, missing, chiefs, officers, total: groups.reduce((s, x) => s + x.n, 0), former: (ppl.former || []).length };
+}
+function daysUntil(dateStr) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr || '');
+  if (!m) return null;
+  return Math.round((new Date(+m[1], m[2] - 1, +m[3]) - new Date(new Date().toDateString())) / 86400000);
+}
+
+/* things an admin should look at, worked out from the real data */
+function computeAlerts(d, run) {
+  const out = [];
+  if (run && run.status === 'completed' && run.conclusion && run.conclusion !== 'success') out.push(['bad', 'The last website update failed', 'Open Publishing to see details.', '#publishing']);
+  const noAlt = (d.g.photos || []).filter((p) => !String(p.alt || '').trim()).length;
+  if (noAlt) out.push(['warn', `${noAlt} gallery photo${noAlt > 1 ? 's have' : ' has'} no description`, 'Screen readers need it.', '#gallery']);
+  const miss = rosterStats(d.ppl).missing;
+  if (miss) out.push(['warn', `${miss} ${miss > 1 ? 'people have' : 'person has'} no portrait`, 'Add one on Chiefs and officers.', '#people']);
+  for (const e of d.ev.upcoming || []) {
+    const n = daysUntil(e.date);
+    if (n !== null && n >= 0 && n <= 7) out.push(['warn', `"${e.title}" ${n === 0 ? 'is today' : n === 1 ? 'starts tomorrow' : `starts in ${n} days`}`, '', '#events']);
+    if (n !== null && n < 0) out.push(['info', `"${e.title}" has passed`, 'Move it to Past events.', '#events']);
+  }
+  if (!(d.ev.upcoming || []).length) out.push(['info', 'No upcoming events are listed', 'The website asks visitors to subscribe for news.', '#events']);
+  if (!d.st.donate_url) out.push(['info', 'No donation link is set', 'The Donate page says online giving opens soon.', '#settings']);
+  if (!d.st.mailchimp_action) out.push(['info', 'Newsletter form is not connected', 'It opens the visitor\'s email app for now.', '#settings']);
+  return out;
+}
+let alertState = [];
+function paintBell() {
+  const n = alertState.filter((a) => a[0] !== 'info').length;
+  const badge = $('#bell-n');
+  badge.textContent = n; badge.hidden = !n;
+  const panel = $('#bell-panel');
+  panel.replaceChildren(h('b', { class: 'bp-h' }, 'Needs attention'),
+    ...(alertState.length ? alertState.map(([k, t, s, href]) => h('a', { class: 'bp-item ' + k, href, onclick: () => { panel.hidden = true; } }, h('span', null, t), s ? h('small', null, s) : null))
+      : [h('p', { class: 'muted', style: 'margin:8px 0 0' }, 'Nothing needs attention.')]));
+}
+async function refreshAlerts() {
+  try {
+    const [d, run] = await Promise.all([loadAll(), store.lastBuild().catch(() => null)]);
+    alertState = computeAlerts(d, run);
+  } catch (e) { alertState = []; }
+  paintBell();
+}
+
 async function viewHome() {
   current = null; refreshSaveBar();
   const view = $('#view');
   const first = DEMO ? 'Demo' : user.name.split('@')[0].split(/[._-]/)[0].replace(/^./, (c) => c.toUpperCase());
-  const tiles = h('div', { class: 'tiles' });
-  const build = h('div', { class: 'status' }, h('span', { class: 'muted' }, 'Checking…'));
+  const hero = h('div', { class: 'hero' }, h('span', { class: 'muted' }, 'Checking the website…'));
+  const metrics = h('div', { class: 'tiles' });
+  const publishing = h('div', null, h('p', { class: 'muted' }, 'Loading…'));
+  const feed = h('div', null, h('p', { class: 'muted' }, 'Loading…'));
+  const evCard = h('div', { class: 'card' }); const ppCard = h('div', { class: 'card' }); const gCard = h('div', { class: 'card' });
+  const healthCard = h('div', { class: 'card' });
+
   view.replaceChildren(
     h('div', { class: 'head' }, h('div', null, h('p', { class: 'eyebrow' }, 'Overview'), h('h1', null, 'Akwaaba, ', h('em', null, first + '.')),
       h('p', null, 'Everything you change here goes on chicagoasanteman.org when you press Publish.'))),
     h('div', { class: 'stack' },
-      tiles,
-      h('div', { class: 'card' }, h('h2', null, 'Quick actions'), h('p', { class: 'muted' }, 'The things admins do most.'),
-        h('div', { class: 'actions' },
-          h('a', { class: 'action', href: '#gallery' }, h('b', null, 'Add photos'), h('span', null, 'Upload to the Gallery page.')),
-          h('a', { class: 'action', href: '#events' }, h('b', null, 'Add an event'), h('span', null, 'Shows on the home and Events pages.')),
-          h('a', { class: 'action', href: '#people' }, h('b', null, 'Update chiefs & officers'), h('span', null, 'Names, stools and portraits.')),
-          h('a', { class: 'action', href: '#settings' }, h('b', null, 'Donation & contact'), h('span', null, 'Donate link, newsletter, phone.')))),
-      h('div', { class: 'card' }, h('h2', null, 'Latest website update'), h('p', { class: 'muted' }, 'Each Publish rebuilds the website. This shows how the last rebuild went.'), build)));
+      hero, metrics,
+      card('Quick actions', 'The things admins do most.', h('div', { class: 'actions' },
+        h('a', { class: 'action', href: '#gallery' }, h('b', null, 'Upload photos'), h('span', null, 'Add to the Gallery page.')),
+        h('a', { class: 'action', href: '#events' }, h('b', null, 'Create an event'), h('span', null, 'Shows on the home and Events pages.')),
+        h('a', { class: 'action', href: '#people' }, h('b', null, 'Add a chief or officer'), h('span', null, 'Name, stool and portrait.')),
+        h('a', { class: 'action', href: '#settings' }, h('b', null, 'Set the donation link'), h('span', null, 'Also the newsletter and contacts.')),
+        h('a', { class: 'action', href: '#publishing' }, h('b', null, 'See what is live'), h('span', null, 'Last publish for each part.')),
+        h('a', { class: 'action', href: CONFIG.site, target: '_blank', rel: 'noopener' }, h('b', null, 'Open the website ↗'), h('span', null, 'See it as visitors do.')))),
+      h('div', { class: 'grid2' },
+        h('div', { class: 'card' }, h('h2', null, 'Publishing center'), h('p', { class: 'muted' }, 'When each part of the website was last published, and by whom.'), publishing),
+        h('div', { class: 'card' }, h('h2', null, 'Recent activity'), h('p', { class: 'muted' }, 'Every publish is recorded with who made it.'), feed)),
+      h('div', { class: 'grid2' }, evCard, ppCard),
+      h('div', { class: 'grid2' }, gCard, healthCard),
+      h('div', { class: 'grid2' },
+        card('Donations', 'Online giving', h('p', { class: 'off-note' }, 'Totals are not shown here yet.'), h('p', { class: 'muted small' }, 'Once a donation page (Zeffy, PayPal…) is linked, its own dashboard holds the amounts. This dashboard will not show figures it cannot verify.'), h('a', { class: 'btn btn--ghost btn--sm', href: '#donations' }, 'How giving is set up')),
+        card('Website visitors', 'Last 30 days', h('p', { class: 'off-note' }, 'Visitor counts are not connected.'), h('p', { class: 'muted small' }, 'The site has no analytics yet. Cloudflare Web Analytics is free and needs one snippet added.'), h('a', { class: 'btn btn--ghost btn--sm', href: '#analytics' }, 'How to turn it on')))));
 
-  const tile = (n, label, href, small) => h('a', { class: 'tile', href }, h('span', { class: 'n' + (small ? ' small' : '') }, String(n)), h('span', { class: 'l' }, label));
-  try {
-    const [g, ev, ppl, st] = await Promise.all([FILES.gallery, FILES.events, FILES.people, FILES.settings].map((p) => store.read(p)));
-    const roster = GROUPS.filter(([k]) => k !== 'former').reduce((s, [k]) => s + (ppl.data[k] || []).length, 0);
-    tiles.replaceChildren(
-      tile((g.data.photos || []).length, 'Photos added here', '#gallery'),
-      tile((ev.data.upcoming || []).length, 'Upcoming events', '#events'),
-      tile(roster, 'People on the roster', '#people'),
-      tile(st.data.donate_url ? 'On' : 'Not set', 'Online donations', '#settings', true));
-  } catch (e) {
-    tiles.replaceChildren(h('p', { class: 'muted', style: 'padding:18px;margin:0' }, 'Figures could not be loaded: ' + e.message));
+  /* data-driven sections */
+  let d, run;
+  try { [d, run] = await Promise.all([loadAll(), store.lastBuild().catch(() => null)]); } catch (e) {
+    metrics.replaceChildren(h('p', { class: 'muted', style: 'padding:18px;margin:0' }, 'Figures could not be loaded: ' + e.message)); return;
   }
+  const r = rosterStats(d.ppl);
+  const uploaded = (d.g.photos || []).length;
+  const upcoming = d.ev.upcoming || []; const past = d.ev.recent || [];
+  metrics.replaceChildren(
+    metric(uploaded + 25, uploaded ? `Gallery photos (${uploaded} added here)` : 'Gallery photos', '#gallery'),
+    metric(upcoming.length, 'Upcoming events', '#events'),
+    metric(past.length, 'Past events listed', '#events'),
+    metric(r.total, 'People on the roster', '#people'),
+    metric(r.missing, 'Missing portraits', '#people', { off: !r.missing }),
+    metric(d.st.donate_url ? 'Linked' : 'Not set', 'Online donations', '#settings', { small: true }),
+    metric(NOT_CONNECTED, 'Newsletter subscribers', '#communications', { small: true, off: true }),
+    metric(NOT_CONNECTED, 'Contact messages', '#communications', { small: true, off: true }));
+
+  const online = await siteOnline();
+  const runPill = !run ? pill('warn', 'Update status unknown') : run.status !== 'completed' ? pill('warn run', 'Update going live') : run.conclusion === 'success' ? pill('ok', 'Last update live') : pill('bad', 'Last update failed');
+  hero.replaceChildren(
+    h('div', null, h('p', { class: 'eyebrow' }, 'Chicago Asanteman website'), h('p', { class: 'hero-line' }, 'Signed in as ', h('b', null, user.name), ' · Admin')),
+    h('div', { class: 'status' }, online ? pill('ok', 'Website online') : pill('bad', 'Website not reachable'), runPill,
+      h('span', { class: 'muted' }, run && run.status === 'completed' ? 'Last update ' + ago(run.updated_at) : ''),
+      h('span', { class: 'muted' }, 'Unpublished changes: none (changes go live the moment you press Publish)')));
+
+  evCard.replaceChildren(h('h2', null, 'Events'),
+    h('p', { class: 'muted' }, `${upcoming.length} upcoming · ${past.length} past`),
+    upcoming.length ? h('div', { class: 'list' }, upcoming.slice(0, 3).map((e) => h('div', { class: 'item mini' }, h('div', { class: 'body' }, h('div', { class: 't' }, e.title), h('div', { class: 's' }, [e.when || e.date, e.place].filter(Boolean).join(' · ')))))) : h('p', { class: 'empty' }, 'No upcoming events yet.'),
+    h('p', { class: 'muted small' }, 'RSVP counts are not tracked: event links go to the pages you set.'),
+    h('a', { class: 'btn btn--gold btn--sm', href: '#events' }, '+ Create event'));
+
+  ppCard.replaceChildren(h('h2', null, 'Leadership overview'),
+    h('p', { class: 'muted' }, `${r.total} people across ${r.groups.length} groups, plus ${r.former} past executives`),
+    h('ul', { class: 'kv' }, h('li', null, 'Chiefs, queen mothers and stool', h('b', null, String(r.chiefs))), h('li', null, 'Officers and hospitality', h('b', null, String(r.officers))),
+      h('li', null, 'Council of Elders', h('b', null, String((d.ppl.elders || []).length))), h('li', null, 'Enstooled royalty', h('b', null, String((d.ppl.royalty || []).length))),
+      h('li', null, 'Missing portraits', h('b', { class: r.missing ? 'bad' : 'ok' }, String(r.missing)))),
+    h('p', { class: 'muted small' }, 'Phone and email are not stored for people, so those gaps cannot be checked.'),
+    h('a', { class: 'btn btn--ghost btn--sm', href: '#people' }, 'Update leadership'));
+
+  const recent = (d.g.photos || []).slice(0, 6);
+  gCard.replaceChildren(h('h2', null, 'Gallery'), h('p', { class: 'muted' }, `${uploaded + 25} photos on the Gallery page (${uploaded} added through this dashboard)`),
+    recent.length ? h('div', { class: 'thumbs' }, recent.map((p) => h('img', { src: imageUrl(String(p.image || '').replace(/^\//, '')), alt: p.alt || '', loading: 'lazy' }))) : h('p', { class: 'empty' }, 'Nothing added here yet.'),
+    h('a', { class: 'btn btn--gold btn--sm', href: '#gallery' }, 'Upload photos'));
+
+  const dot = (ok, text, note) => h('li', { class: ok === null ? 'na' : ok ? 'ok' : 'bad' }, h('span', { class: 'dot' }), h('span', null, text, note ? h('small', null, note) : null));
+  healthCard.replaceChildren(h('h2', null, 'Website health'), h('p', { class: 'muted' }, 'Checked just now from this dashboard.'),
+    h('ul', { class: 'health' },
+      dot(online, online ? 'Website online' : 'Website not reachable', 'chicagoasanteman.org'),
+      dot(online ? true : null, 'Secure connection (https)', 'The site only loads over https'),
+      dot(!run ? null : run.status !== 'completed' ? null : run.conclusion === 'success', run && run.status !== 'completed' ? 'Update in progress' : 'Latest publish ' + (run && run.conclusion === 'success' ? 'successful' : run ? 'failed' : 'unknown'), run ? stamp(run.updated_at) : ''),
+      dot(d.st.donate_url ? true : null, d.st.donate_url ? 'Donation link set' : 'Donation link not set', d.st.donate_url ? '' : 'Add it in Site settings'),
+      dot(null, 'Contact form', 'Opens the visitor\'s email app; cannot be tested from here')));
+
+  alertState = computeAlerts(d, run); paintBell();
+
   try {
-    const run = await store.lastBuild();
-    if (!run) { build.replaceChildren(h('span', { class: 'muted' }, 'No updates yet.')); return; }
-    const when = new Date(run.updated_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-    const [cls, label] = run.status !== 'completed' ? ['warn run', 'Updating now'] : run.conclusion === 'success' ? ['ok', 'Live'] : ['bad', 'Update failed'];
-    build.replaceChildren(...[h('span', { class: 'pill ' + cls }, label), h('span', { class: 'muted' }, when),
-      run.html_url && run.html_url !== '#' ? h('a', { href: run.html_url, target: '_blank', rel: 'noopener' }, 'Details on GitHub ↗') : null].filter(Boolean));
+    const commits = await recentCommits(30);
+    const areas = [['Gallery', FILES.gallery], ['Events', FILES.events], ['Chiefs & officers', FILES.people], ['Site settings', FILES.settings]];
+    const last = await Promise.all(areas.map(([, p]) => recentCommits(1, p).then((x) => x[0] || null).catch(() => null)));
+    publishing.replaceChildren(h('table', { class: 'tbl' }, h('tbody', null, areas.map(([name], i) => h('tr', null,
+      h('td', null, name), h('td', null, last[i] ? pill('ok', 'Live') : pill('warn', 'Original')), h('td', { class: 'muted' }, last[i] ? `${ago(last[i].date)} · ${last[i].by}` : 'never edited here'))))),
+      h('div', { class: 'row-btns' }, h('a', { class: 'btn btn--ghost btn--sm', href: '#publishing' }, 'Review history')));
+    feed.replaceChildren(h('ul', { class: 'feed' }, commits.filter((c) => c.admin).slice(0, 6).map((c) => h('li', null, h('span', { class: 'ck' }, '✓'), h('span', null, c.what, h('small', null, `${c.by} · ${ago(c.date)}`)))) ),
+      commits.some((c) => c.admin) ? h('a', { class: 'btn btn--ghost btn--sm', href: '#activity' }, 'All activity') : h('p', { class: 'empty' }, 'Nothing published from the dashboard yet.'));
   } catch (e) {
-    build.replaceChildren(h('span', { class: 'muted' }, 'Could not check: ' + e.message));
+    publishing.replaceChildren(h('p', { class: 'muted' }, 'Could not load: ' + e.message));
+    feed.replaceChildren(h('p', { class: 'muted' }, 'Could not load: ' + e.message));
   }
 }
+
+async function viewPublishing() {
+  current = null; refreshSaveBar();
+  const body = h('div', { class: 'stack' }, h('p', { class: 'muted' }, 'Loading…'));
+  $('#view').replaceChildren(h('div', { class: 'head' }, h('div', null, h('p', { class: 'eyebrow' }, 'System'), h('h1', null, 'Publishing ', h('em', null, 'center.')),
+    h('p', null, 'What is live, when each part was last published, and who published it. Each part publishes on its own with its Publish button.'))), body);
+  const areas = [['Gallery photos', FILES.gallery, '#gallery'], ['Events', FILES.events, '#events'], ['Chiefs & officers', FILES.people, '#people'], ['Site settings', FILES.settings, '#settings']];
+  try {
+    const [run, ...last] = await Promise.all([store.lastBuild().catch(() => null), ...areas.map(([, p]) => recentCommits(1, p).then((x) => x[0] || null).catch(() => null))]);
+    const status = !run ? pill('warn', 'Unknown') : run.status !== 'completed' ? pill('warn run', 'Going live now') : run.conclusion === 'success' ? pill('ok', 'Live') : pill('bad', 'Update failed');
+    body.replaceChildren(
+      card('Website', 'The result of the most recent publish.', h('div', { class: 'status' }, status, run ? h('span', { class: 'muted' }, stamp(run.updated_at)) : null,
+        run && run.html_url && run.html_url !== '#' ? h('a', { href: run.html_url, target: '_blank', rel: 'noopener' }, 'Details on GitHub ↗') : null)),
+      card('Parts of the website', 'A part says "Original" until it is first edited here.', h('table', { class: 'tbl' }, h('tbody', null, areas.map(([name, , href], i) => h('tr', null,
+        h('td', null, h('a', { href }, name)), h('td', null, last[i] ? pill('ok', 'Live') : pill('warn', 'Original')),
+        h('td', { class: 'muted' }, last[i] ? `${stamp(last[i].date)} · ${last[i].by}` : '—'), h('td', null, last[i] ? h('a', { href: last[i].url, target: '_blank', rel: 'noopener' }, 'View change ↗') : null)))))),
+      card('Undo a publish', 'The dashboard does not undo changes itself. Open the change above on GitHub and press "Revert", or ask the site developer. Nothing is ever lost: every version is kept.'));
+  } catch (e) { body.replaceChildren(card('Could not load', e.message)); }
+}
+
+async function viewActivity() {
+  current = null; refreshSaveBar();
+  const body = h('div', { class: 'card' }, h('p', { class: 'muted' }, 'Loading…'));
+  $('#view').replaceChildren(h('div', { class: 'head' }, h('div', null, h('p', { class: 'eyebrow' }, 'System'), h('h1', null, 'Activity ', h('em', null, 'log.')),
+    h('p', null, 'The 30 most recent changes to the website, newest first.'))), body);
+  try {
+    const list = await recentCommits(30);
+    body.replaceChildren(h('ul', { class: 'feed big' }, list.map((c) => h('li', null, h('span', { class: 'ck' + (c.admin ? '' : ' dev') }, c.admin ? '✓' : '•'),
+      h('span', null, c.what, h('small', null, `${c.by} · ${stamp(c.date)}`)), h('a', { href: c.url, target: '_blank', rel: 'noopener', class: 'muted' }, 'View ↗')))));
+  } catch (e) { body.replaceChildren(h('p', { class: 'muted' }, 'Could not load: ' + e.message)); }
+}
+
+async function viewInfo(eyebrow, titleA, titleB, intro, build) {
+  current = null; refreshSaveBar();
+  const body = h('div', { class: 'stack' }, h('p', { class: 'muted' }, 'Loading…'));
+  $('#view').replaceChildren(h('div', { class: 'head' }, h('div', null, h('p', { class: 'eyebrow' }, eyebrow), h('h1', null, titleA, h('em', null, titleB)), h('p', null, intro))), body);
+  try { const { st } = await loadAll(); body.replaceChildren(...build(st)); } catch (e) { body.replaceChildren(card('Could not load', e.message)); }
+}
+const viewCommunications = () => viewInfo('Communications', 'Contact & ', 'newsletter.', 'Where messages and sign-ups from the website arrive.', (st) => [
+  card('Contact messages', 'Not connected', h('p', null, 'The Contact form opens the visitor\'s own email app, so messages arrive in the AACM inbox (', h('b', null, st.email || 'not set'), '), not here. A form service would be needed to list them in this dashboard.')),
+  card('Newsletter', st.mailchimp_action ? 'Mailchimp is connected' : 'Not connected', h('p', null, st.mailchimp_action ? 'Sign-ups go to Mailchimp. Subscriber counts are in Mailchimp.' : 'Until a Mailchimp form address is added in Site settings, the forms open the visitor\'s email app.'),
+    h('a', { class: 'btn btn--ghost btn--sm', href: '#settings' }, 'Open Site settings'))]);
+const viewDonations = () => viewInfo('Finance', 'Online ', 'giving.', 'How donations reach AACM.', (st) => [
+  card('Donation link', st.donate_url ? 'Set' : 'Not set', st.donate_url ? h('p', { class: 'muted' }, 'Visitors are sent to: ' + st.donate_url) : h('p', null, 'The Donate page says online giving opens soon.'), h('a', { class: 'btn btn--gold btn--sm', href: '#settings' }, 'Change in Site settings')),
+  card('Totals and recent gifts', 'Not shown here', h('p', null, 'Donations are handled by the provider you link (for example Zeffy or PayPal). Amounts, donor names and receipts live in that provider\'s own dashboard. This dashboard shows no dollar figures because it cannot read them reliably.'))]);
+const viewAnalytics = () => viewInfo('Analytics', 'Website ', 'visitors.', 'Visits, devices and the pages people read.', () => [
+  card('Not connected', 'No visitor figures yet', h('p', null, 'The website has no analytics, so any number shown here would be invented. Cloudflare Web Analytics is free, does not use cookies, and needs one small snippet added to the site and a token copied from Cloudflare. Ask the site developer to add it, and this page can then show visits, unique visitors, top pages, devices and referrers.'))]);
+
+/* the bell */
+$('#bell').addEventListener('click', () => { const p = $('#bell-panel'); p.hidden = !p.hidden; });
+document.addEventListener('click', (e) => { if (!e.target.closest('.bellwrap')) $('#bell-panel').hidden = true; });
 
 /* ---------- Gallery ---------- */
 function renderGallery(c) {
@@ -485,6 +683,11 @@ function validateSettings(d) {
 /* ---------- routing ---------- */
 const VIEWS = {
   home: () => viewHome(),
+  publishing: () => viewPublishing(),
+  activity: () => viewActivity(),
+  communications: () => viewCommunications(),
+  donations: () => viewDonations(),
+  analytics: () => viewAnalytics(),
   gallery: () => openSection('gallery photos', FILES.gallery, renderGallery).then(() => { if (current) current.validate = validateGallery; }),
   events: () => openSection('events', FILES.events, renderEvents),
   people: () => openSection('chiefs and officers', FILES.people, renderPeople),
