@@ -54,7 +54,7 @@ def _pos(p):
     return f' style="object-position: {x:g}% {y:g}%"' if 0 <= x <= 100 and 0 <= y <= 100 else ""
 
 PAGES = ROOT / "src" / "pages"
-VERSION = "62"  # bump when CSS/JS change so browsers fetch the new files
+VERSION = "63"  # bump when CSS/JS change so browsers fetch the new files
 
 PHONE_DISPLAY = "(224) 334-6661"
 PHONE_TEL = "+12243346661"
