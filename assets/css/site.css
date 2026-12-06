@@ -1536,3 +1536,12 @@ p, li { hanging-punctuation: first; }
 .hero-figure::before, .stack-img::before { border-radius: 4px; }
 .hero-figure img.main, .stack-img .a { border-radius: 4px; }
 .stack-img .b { border-radius: 4px; }
+
+/* Gallery themes */
+.themes { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 26px; }
+.themes[hidden] { display: none; }
+.themes button { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; border: 1px solid rgba(42,32,24,.28); background: transparent; color: inherit; font: 600 14px/1 var(--sans); cursor: pointer; }
+.themes button span { font-weight: 500; opacity: .6; font-size: 12px; }
+.themes button:hover { border-color: var(--gold, #a8812f); }
+.themes button[aria-pressed="true"] { background: var(--ink, #15100b); border-color: var(--ink, #15100b); color: var(--gold-bright, #e0b85a); }
+.shot[hidden] { display: none; }

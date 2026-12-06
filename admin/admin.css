@@ -246,3 +246,8 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--g
 .pos-stage { max-width: 320px; }
 .pos-stage .whole { width: 100%; border-radius: 10px; border: 1px solid var(--line-2); display: block; }
 .photo img { aspect-ratio: 4 / 3; }
+
+.chip--static { display: inline-flex; align-items: center; gap: 6px; cursor: default; }
+.chip-x { border: 0; background: none; color: inherit; opacity: .6; cursor: pointer; padding: 0 2px; font-size: 13px; }
+.chip-x:hover { opacity: 1; }
+.photo select { width: 100%; padding: 8px 10px; }

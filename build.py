@@ -37,7 +37,7 @@ def _pos(p):
     return f' style="object-position: {x:g}% {y:g}%"' if 0 <= x <= 100 and 0 <= y <= 100 else ""
 
 PAGES = ROOT / "src" / "pages"
-VERSION = "60"  # bump when CSS/JS change so browsers fetch the new files
+VERSION = "61"  # bump when CSS/JS change so browsers fetch the new files
 
 PHONE_DISPLAY = "(224) 334-6661"
 PHONE_TEL = "+12243346661"
@@ -505,9 +505,15 @@ def _gallery_crop(ph):
     return f' style="aspect-ratio: {ratio}; object-fit: cover; object-position: {x:g}% {y:g}%"'
 
 
+def theme_id(name):
+    return re.sub(r"[^a-z0-9]+", "-", str(name).lower()).strip("-")
+
+
 def gallery_uploads():
     try:
-        photos = json.loads((ROOT / "src/data/gallery-uploads.json").read_text()).get("photos", [])
+        data = json.loads((ROOT / "src/data/gallery-uploads.json").read_text())
+        photos = data.get("photos", [])
+        themes = [str(t).strip() for t in data.get("themes", []) if str(t).strip()]
     except Exception:
         return ""
     out = []
@@ -531,7 +537,9 @@ def gallery_uploads():
         else:
             t_url = l_url = "assets/img/gallery/uploads/" + html.escape(name, quote=True)
         alt = html.escape(str(ph.get("alt") or "Photo from an AACM gathering"), quote=True)
-        out.append(f'<button type="button" class="shot" data-large="{l_url}" aria-label="Enlarge photo: {alt}">'
+        theme = str(ph.get("theme", "")).strip()
+        tattr = f' data-theme="{theme_id(theme)}" data-theme-name="{html.escape(theme, quote=True)}"' if theme and theme in themes and theme_id(theme) else ""
+        out.append(f'<button type="button" class="shot"{tattr} data-large="{l_url}" aria-label="Enlarge photo: {alt}">'
                    f'<img src="{t_url}" alt="{alt}" width="{w}" height="{h}" loading="lazy"{_gallery_crop(ph)}></button>')
     return "\n".join(out)
 
@@ -699,6 +707,12 @@ def build():
         body = body.replace("<!--events:home-->", events_block("home")).replace("<!--events:page-->", events_block("page")).replace("<!--events:recent-->", events_recent())
         body = body.replace("<!--donate-->", donate_block())
         body = body.replace("<!--gallery:uploads-->", gallery_uploads())
+        if 'id="gallery-themes"' in body:
+            try:
+                order = [str(t).strip() for t in json.loads((ROOT / "src/data/gallery-uploads.json").read_text()).get("themes", [])]
+            except Exception:
+                order = []
+            body = body.replace('<div class="gallery">', '<div class="gallery" data-theme-order="' + html.escape(json.dumps([t for t in order if t], ensure_ascii=False), quote=True) + '">', 1)
         if "<!--heroslides-->" in body:
             slides_html = hero_slides()
             body = body.replace("<!--heroslides-->", slides_html)

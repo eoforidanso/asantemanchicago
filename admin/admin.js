@@ -293,6 +293,12 @@ const card = (title, sub, ...kids) => h('div', { class: 'card' }, h('h2', null, 
 const metric = (n, label, href, opts = {}) => h('a', { class: 'tile' + (opts.off ? ' off' : ''), href }, h('span', { class: 'n' + (opts.small ? ' small' : '') }, String(n)), h('span', { class: 'l' }, label));
 const NOT_CONNECTED = 'Not connected';
 
+async function galleryTotal() {
+  try {
+    const r = await fetch(DEMO ? '../media.html' : CONFIG.site + '/media.html', { cache: 'no-store' });
+    return (await r.text()).split('data-large=').length - 1;
+  } catch (e) { return null; }
+}
 async function siteOnline() {
   try { await fetch(CONFIG.site + '/?ping=' + Date.now(), { mode: 'no-cors', cache: 'no-store' }); return true; } catch (e) { return false; }
 }
@@ -388,9 +394,11 @@ async function viewHome() {
   }
   const r = rosterStats(d.ppl);
   const uploaded = (d.g.photos || []).length;
+  const onPage = await galleryTotal();
+  const total = onPage === null ? null : onPage;
   const upcoming = d.ev.upcoming || []; const past = d.ev.recent || [];
   metrics.replaceChildren(
-    metric(uploaded + 25, uploaded ? `Gallery photos (${uploaded} added here)` : 'Gallery photos', '#gallery'),
+    metric(total === null ? '–' : total, 'Gallery photos', '#gallery'),
     metric(upcoming.length, 'Upcoming events', '#events'),
     metric(past.length, 'Past events listed', '#events'),
     metric(r.total, 'People on the roster', '#people'),
@@ -422,7 +430,7 @@ async function viewHome() {
     h('a', { class: 'btn btn--ghost btn--sm', href: '#people' }, 'Update leadership'));
 
   const recent = (d.g.photos || []).slice(0, 6);
-  gCard.replaceChildren(h('h2', null, 'Gallery'), h('p', { class: 'muted' }, `${uploaded + 25} photos on the Gallery page (${uploaded} added through this dashboard)`),
+  gCard.replaceChildren(h('h2', null, 'Gallery'), h('p', { class: 'muted' }, `${total === null ? 'Some' : total} photos on the Gallery page (${uploaded} added through this dashboard)`),
     recent.length ? h('div', { class: 'thumbs' }, recent.map((p) => h('img', { src: imageUrl(String(p.image || '').replace(/^\//, '')), alt: p.alt || '', loading: 'lazy' }))) : h('p', { class: 'empty' }, 'Nothing added here yet.'),
     h('a', { class: 'btn btn--gold btn--sm', href: '#gallery' }, 'Upload photos'));
 
@@ -506,6 +514,45 @@ $('#bell').addEventListener('click', () => { const p = $('#bell-panel'); p.hidde
 document.addEventListener('click', (e) => { if (!e.target.closest('.bellwrap')) $('#bell-panel').hidden = true; });
 
 /* ---------- Gallery ---------- */
+/* Gallery themes. The photos that came with the site belong to two built-in themes. */
+const BUILTIN_THEMES = ['Akwasidae', 'Community meetings'];
+function themeList(d) {
+  const t = d.themes || (d.themes = []);
+  for (const b of BUILTIN_THEMES) if (!t.includes(b)) t.unshift(b);
+  return t;
+}
+function themeDialog(c, oldName) {
+  const d = c.draft; const themes = themeList(d);
+  openDialog(oldName ? 'Rename theme' : 'New theme', [field('Theme name', 'name', oldName || '', { required: true, hint: 'For example: Christmas party, Inauguration 2026.' })], (fd) => {
+    const name = String(fd.get('name') || '').trim().replace(/\s+/g, ' ');
+    if (!name) return 'Give the theme a name.';
+    if (name.length > 40) return 'Keep the name under 40 characters.';
+    if (themes.some((t) => t.toLowerCase() === name.toLowerCase() && t !== oldName)) return 'There is already a theme with that name.';
+    if (oldName) {
+      themes[themes.indexOf(oldName)] = name;
+      (d.photos || []).forEach((p) => { if (p.theme === oldName) p.theme = name; });
+    } else themes.push(name);
+    changed();
+    return '';
+  });
+}
+function themeBar(c) {
+  const d = c.draft; const themes = themeList(d);
+  const count = (t) => (d.photos || []).filter((p) => p.theme === t).length;
+  return h('div', { class: 'card' },
+    h('div', { class: 'subhead' }, h('h2', null, 'Themes'), h('button', { type: 'button', class: 'btn btn--gold btn--sm', onclick: () => themeDialog(c) }, '+ New theme')),
+    h('p', { class: 'muted' }, 'Visitors can filter the Gallery page by theme. Choose a theme for each photo below. The photos that came with the site are already sorted into Akwasidae and Community meetings.'),
+    h('div', { class: 'chips' }, themes.map((t) => {
+      const builtin = BUILTIN_THEMES.includes(t);
+      return h('span', { class: 'chip chip--static' }, t, h('span', { class: 'c' }, String(count(t))),
+        builtin ? null : h('button', { type: 'button', class: 'chip-x', 'aria-label': 'Rename ' + t, onclick: () => themeDialog(c, t) }, '✎'),
+        builtin ? null : h('button', { type: 'button', class: 'chip-x', 'aria-label': 'Delete ' + t, onclick: () => {
+          if (!window.confirm(`Delete the theme "${t}"? Its photos stay on the page, with no theme.`)) return;
+          themes.splice(themes.indexOf(t), 1); (d.photos || []).forEach((p) => { if (p.theme === t) delete p.theme; }); changed();
+        } }, '✕'));
+    })));
+}
+
 /* Frame a gallery photo: keep it as it is, or crop it to a shape and choose what stays in view. */
 const SHAPES = [['', 'As taken (not cropped)', null], ['square', 'Square', '1 / 1'], ['wide', 'Wide (4 : 3)', '4 / 3'], ['tall', 'Tall (3 : 4)', '3 / 4']];
 function frameDialog(c, photos, i) {
@@ -565,10 +612,12 @@ function renderGallery(c) {
       const path = String(p.image || '').replace(/^\//, '');
       const alt = h('input', { type: 'text', value: p.alt || '', placeholder: 'What the photo shows', 'aria-label': 'What the photo shows' });
       alt.addEventListener('input', () => { p.alt = alt.value; refreshSaveBar(); });
+      const themeSel = h('select', { 'aria-label': 'Theme' }, h('option', { value: '' }, 'No theme'), themeList(c.draft).map((t) => h('option', { value: t, selected: t === p.theme }, t)));
+      themeSel.addEventListener('change', () => { if (themeSel.value) p.theme = themeSel.value; else delete p.theme; changed(); });
       return h('div', { class: 'photo' + (newPaths.has(path) ? ' new' : '') },
         h('img', { src: imageUrl(path), alt: p.alt || '', loading: 'lazy', style: p.shape ? `aspect-ratio:${(SHAPES.find((x) => x[0] === p.shape) || [, , '4 / 3'])[2]};object-position:${p.x ?? 50}% ${p.y ?? 50}%` : null }),
         newPaths.has(path) ? h('span', { class: 'tag' }, 'New, not yet published') : null,
-        alt,
+        alt, themeSel,
         h('div', { class: 'row' }, h('span', { class: 'grow hint' }, `Photo ${i + 1} of ${photos.length}`), h('button', { type: 'button', class: 'btn btn--ghost btn--sm', onclick: () => frameDialog(c, photos, i) }, 'Frame'), ...moveBtns(photos, i), removeBtn(photos, i, 'this photo')));
     }))
     : h('p', { class: 'empty' }, 'No photos added here yet. The Gallery page still shows its original photos.');
@@ -577,7 +626,7 @@ function renderGallery(c) {
     h('div', { class: 'head' }, h('div', null, h('p', { class: 'eyebrow' }, 'Gallery'), h('h1', null, 'Gallery ', h('em', null, 'photos.')),
       h('p', null, 'Photos added here appear first on the Gallery page, in this order. The photos already on the page stay below them.')),
       h('a', { class: 'btn btn--ghost btn--sm', href: CONFIG.site + '/media.html', target: '_blank', rel: 'noopener' }, 'Open the Gallery page ↗')),
-    h('div', { class: 'stack' }, drop, grid));
+    h('div', { class: 'stack' }, themeBar(c), drop, grid));
 }
 const validateGallery = (d) => ((d.photos || []).some((p) => !String(p.alt || '').trim()) ? 'Describe every photo before publishing (the "What the photo shows" box).' : '');
 

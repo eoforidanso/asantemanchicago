@@ -185,21 +185,52 @@ document.querySelectorAll('[data-tabs]').forEach((root) => {
 const lb = document.getElementById('lightbox');
 if (lb) {
   const shots = [...document.querySelectorAll('.shot')];
+  const shown = () => shots.filter((s) => !s.hidden);
   const img = lb.querySelector('img'), cap = lb.querySelector('figcaption');
   let cur = 0;
   const open = (i) => {
-    cur = (i + shots.length) % shots.length;
-    const s = shots[cur], t = s.querySelector('img');
+    const list = shown();
+    cur = (i + list.length) % list.length;
+    const s = list[cur], t = s.querySelector('img');
     img.src = s.dataset.large; img.alt = t.alt; cap.textContent = t.alt;
     if (!lb.open) lb.showModal();
   };
-  shots.forEach((s, i) => s.addEventListener('click', () => open(i)));
+  shots.forEach((s) => s.addEventListener('click', () => open(shown().indexOf(s))));
   lb.querySelector('.lb-close').addEventListener('click', () => lb.close());
   lb.querySelector('.lb-prev').addEventListener('click', () => open(cur - 1));
   lb.querySelector('.lb-next').addEventListener('click', () => open(cur + 1));
   lb.addEventListener('click', (e) => { if (e.target === lb) lb.close(); });
   lb.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') open(cur + 1); if (e.key === 'ArrowLeft') open(cur - 1); });
 }
+
+// Gallery themes: filter buttons built from the photos' data-theme
+(() => {
+  const bar = document.getElementById('gallery-themes');
+  const gal = document.querySelector('.gallery');
+  if (!bar || !gal) return;
+  const shots = [...gal.querySelectorAll('.shot')];
+  const names = new Map();
+  shots.forEach((s) => { if (s.dataset.theme) names.set(s.dataset.theme, s.dataset.themeName); });
+  let order = [];
+  try { order = JSON.parse(gal.dataset.themeOrder || '[]'); } catch (e) { /* keep the order the photos appear in */ }
+  const ids = [...order.map((n) => [...names].find(([, v]) => v === n)).filter(Boolean).map(([k]) => k), ...[...names.keys()].filter((k) => !order.includes(names.get(k)))];
+  if (ids.length < 2) return;
+  const make = (id, label, n) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.theme = id; b.setAttribute('aria-pressed', 'false');
+    b.append(label, Object.assign(document.createElement('span'), { textContent: String(n) }));
+    return b;
+  };
+  const buttons = [make('', 'All photos', shots.length), ...ids.map((id) => make(id, names.get(id), shots.filter((s) => s.dataset.theme === id).length))];
+  const pick = (id) => {
+    shots.forEach((s) => { s.hidden = !!id && s.dataset.theme !== id; });
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.theme === id)));
+  };
+  buttons.forEach((b) => b.addEventListener('click', () => pick(b.dataset.theme)));
+  bar.append(...buttons);
+  bar.hidden = false;
+  pick('');
+})();
 
 // Offline support and "Add to Home Screen" (progressive web app)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
