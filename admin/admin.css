@@ -242,3 +242,7 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--g
 .pos-person { grid-template-columns: 190px 96px; justify-content: start; gap: 20px; }
 .pos-person .round .pos-frame { border-radius: 50%; }
 .pos-person .pos-frame[style*="9 / 10"] { border-radius: 90px 90px 0 0; }
+
+.pos-stage { max-width: 320px; }
+.pos-stage .whole { width: 100%; border-radius: 10px; border: 1px solid var(--line-2); display: block; }
+.photo img { aspect-ratio: 4 / 3; }

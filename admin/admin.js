@@ -506,6 +506,38 @@ $('#bell').addEventListener('click', () => { const p = $('#bell-panel'); p.hidde
 document.addEventListener('click', (e) => { if (!e.target.closest('.bellwrap')) $('#bell-panel').hidden = true; });
 
 /* ---------- Gallery ---------- */
+/* Frame a gallery photo: keep it as it is, or crop it to a shape and choose what stays in view. */
+const SHAPES = [['', 'As taken (not cropped)', null], ['square', 'Square', '1 / 1'], ['wide', 'Wide (4 : 3)', '4 / 3'], ['tall', 'Tall (3 : 4)', '3 / 4']];
+function frameDialog(c, photos, i) {
+  const ph = photos[i];
+  const path = String(ph.image || '').replace(/^\//, '');
+  const pos = { x: ph.x ?? 50, y: ph.y ?? 50 };
+  let shape = ph.shape || '';
+  const sx = h('input', { type: 'range', min: 0, max: 100, value: pos.x, 'aria-label': 'Left to right' });
+  const sy = h('input', { type: 'range', min: 0, max: 100, value: pos.y, 'aria-label': 'Up and down' });
+  const stage = h('div', { class: 'pos-stage' });
+  const sliders = h('div', { class: 'two' }, h('label', null, h('b', null, 'Left ⟷ right'), sx), h('label', null, h('b', null, 'Up ↕ down'), sy));
+  const note = h('p', { class: 'hint' });
+  const refresh = () => stage.querySelectorAll('.pos-frame').forEach((f) => f.refresh());
+  pos.onchange = () => { sx.value = pos.x; sy.value = pos.y; refresh(); };
+  sx.addEventListener('input', () => { pos.x = +sx.value; refresh(); });
+  sy.addEventListener('input', () => { pos.y = +sy.value; refresh(); });
+  const paint = () => {
+    const ratio = (SHAPES.find((x) => x[0] === shape) || [])[2];
+    sliders.hidden = !ratio;
+    note.textContent = ratio ? 'Drag the photo, or use the sliders, to choose what stays in view. Visitors can still open the whole photo.' : 'The whole photo shows on the page.';
+    stage.replaceChildren(ratio ? positioner(imageUrl(path), pos, ratio, 'Photo') : h('img', { class: 'whole', src: imageUrl(path), alt: '' }));
+  };
+  const select = h('select', { name: 'shape', id: 'f-shape' }, SHAPES.map(([v, l]) => h('option', { value: v, selected: v === shape }, l)));
+  select.addEventListener('change', () => { shape = select.value; paint(); });
+  paint();
+  openDialog('Frame this photo', [h('label', { for: 'f-shape' }, h('b', null, 'Shape on the Gallery page'), select), stage, sliders, note], () => {
+    if (shape) { ph.shape = shape; ph.x = pos.x; ph.y = pos.y; } else { delete ph.shape; delete ph.x; delete ph.y; }
+    changed();
+    return '';
+  });
+}
+
 function renderGallery(c) {
   const photos = c.draft.photos || (c.draft.photos = []);
   const input = h('input', { type: 'file', accept: 'image/*', multiple: true });
@@ -534,10 +566,10 @@ function renderGallery(c) {
       const alt = h('input', { type: 'text', value: p.alt || '', placeholder: 'What the photo shows', 'aria-label': 'What the photo shows' });
       alt.addEventListener('input', () => { p.alt = alt.value; refreshSaveBar(); });
       return h('div', { class: 'photo' + (newPaths.has(path) ? ' new' : '') },
-        h('img', { src: imageUrl(path), alt: p.alt || '', loading: 'lazy' }),
+        h('img', { src: imageUrl(path), alt: p.alt || '', loading: 'lazy', style: p.shape ? `aspect-ratio:${(SHAPES.find((x) => x[0] === p.shape) || [, , '4 / 3'])[2]};object-position:${p.x ?? 50}% ${p.y ?? 50}%` : null }),
         newPaths.has(path) ? h('span', { class: 'tag' }, 'New, not yet published') : null,
         alt,
-        h('div', { class: 'row' }, h('span', { class: 'grow hint' }, `Photo ${i + 1} of ${photos.length}`), ...moveBtns(photos, i), removeBtn(photos, i, 'this photo')));
+        h('div', { class: 'row' }, h('span', { class: 'grow hint' }, `Photo ${i + 1} of ${photos.length}`), h('button', { type: 'button', class: 'btn btn--ghost btn--sm', onclick: () => frameDialog(c, photos, i) }, 'Frame'), ...moveBtns(photos, i), removeBtn(photos, i, 'this photo')));
     }))
     : h('p', { class: 'empty' }, 'No photos added here yet. The Gallery page still shows its original photos.');
 

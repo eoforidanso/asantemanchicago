@@ -37,7 +37,7 @@ def _pos(p):
     return f' style="object-position: {x:g}% {y:g}%"' if 0 <= x <= 100 and 0 <= y <= 100 else ""
 
 PAGES = ROOT / "src" / "pages"
-VERSION = "59"  # bump when CSS/JS change so browsers fetch the new files
+VERSION = "60"  # bump when CSS/JS change so browsers fetch the new files
 
 PHONE_DISPLAY = "(224) 334-6661"
 PHONE_TEL = "+12243346661"
@@ -488,6 +488,23 @@ def hero_slides():
     return "\n".join(out)
 
 
+GALLERY_SHAPES = {"square": "1 / 1", "wide": "4 / 3", "tall": "3 / 4"}
+
+
+def _gallery_crop(ph):
+    """Style for a gallery photo the admin has framed: a fixed shape, with x/y choosing what stays in view."""
+    ratio = GALLERY_SHAPES.get(str(ph.get("shape", "")))
+    if not ratio:
+        return ""
+    try:
+        x, y = float(ph["x"]), float(ph["y"])
+        if not (0 <= x <= 100 and 0 <= y <= 100):
+            raise ValueError
+    except (KeyError, TypeError, ValueError):
+        x, y = 50.0, 50.0
+    return f' style="aspect-ratio: {ratio}; object-fit: cover; object-position: {x:g}% {y:g}%"'
+
+
 def gallery_uploads():
     try:
         photos = json.loads((ROOT / "src/data/gallery-uploads.json").read_text()).get("photos", [])
@@ -515,7 +532,7 @@ def gallery_uploads():
             t_url = l_url = "assets/img/gallery/uploads/" + html.escape(name, quote=True)
         alt = html.escape(str(ph.get("alt") or "Photo from an AACM gathering"), quote=True)
         out.append(f'<button type="button" class="shot" data-large="{l_url}" aria-label="Enlarge photo: {alt}">'
-                   f'<img src="{t_url}" alt="{alt}" width="{w}" height="{h}" loading="lazy"></button>')
+                   f'<img src="{t_url}" alt="{alt}" width="{w}" height="{h}" loading="lazy"{_gallery_crop(ph)}></button>')
     return "\n".join(out)
 
 
