@@ -74,6 +74,13 @@ if _clean("address"):
     ADDRESS = html.escape(_clean("address"))
 DONATE_URL = _https("donate_url")
 MAILCHIMP_ACTION = _https("mailchimp_action")
+# Cloudflare Web Analytics: cookie-free visit counts. Paste the site token in the admin's Site settings.
+_tok = _clean("analytics_token")
+ANALYTICS = (
+    '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" '
+    f'data-cf-beacon=\'{{"token": "{_tok}"}}\'></script>\n'
+    if re.match(r"^[a-f0-9]{32}$", _tok) else ""
+)
 FACEBOOK_URL = _https("facebook_url") or FACEBOOK_URL
 YOUTUBE_URL = _https("youtube_url") or YOUTUBE_URL
 
@@ -321,7 +328,7 @@ def foot(show_news=True):
 </dialog>
 
 <script src="assets/js/site.js?v={VERSION}"></script>
-</body>
+{ANALYTICS}</body>
 </html>
 """
 

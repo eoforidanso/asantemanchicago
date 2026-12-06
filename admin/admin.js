@@ -495,8 +495,10 @@ const viewCommunications = () => viewInfo('Communications', 'Contact & ', 'newsl
 const viewDonations = () => viewInfo('Finance', 'Online ', 'giving.', 'How donations reach AACM.', (st) => [
   card('Donation link', st.donate_url ? 'Set' : 'Not set', st.donate_url ? h('p', { class: 'muted' }, 'Visitors are sent to: ' + st.donate_url) : h('p', null, 'The Donate page says online giving opens soon.'), h('a', { class: 'btn btn--gold btn--sm', href: '#settings' }, 'Change in Site settings')),
   card('Totals and recent gifts', 'Not shown here', h('p', null, 'Donations are handled by the provider you link (for example Zeffy or PayPal). Amounts, donor names and receipts live in that provider\'s own dashboard. This dashboard shows no dollar figures because it cannot read them reliably.'))]);
-const viewAnalytics = () => viewInfo('Analytics', 'Website ', 'visitors.', 'Visits, devices and the pages people read.', () => [
-  card('Not connected', 'No visitor figures yet', h('p', null, 'The website has no analytics, so any number shown here would be invented. Cloudflare Web Analytics is free, does not use cookies, and needs one small snippet added to the site and a token copied from Cloudflare. Ask the site developer to add it, and this page can then show visits, unique visitors, top pages, devices and referrers.'))]);
+const viewAnalytics = () => viewInfo('Analytics', 'Website ', 'visitors.', 'Visits, devices and the pages people read.', (st) => [
+  st.analytics_token
+    ? card('Counting is on', 'Cloudflare Web Analytics', h('p', null, 'Visits are being counted without cookies. Open the figures in Cloudflare: Analytics & Logs, then Web Analytics, then chicagoasanteman.org.'), h('a', { class: 'btn btn--ghost btn--sm', href: 'https://dash.cloudflare.com/?to=/:account/web-analytics', target: '_blank', rel: 'noopener' }, 'Open Cloudflare ↗'))
+    : card('Not connected', 'No visitor figures yet', h('p', null, 'Add the Web Analytics token in Site settings to start counting visits. It is free and uses no cookies.'), h('a', { class: 'btn btn--gold btn--sm', href: '#settings' }, 'Open Site settings'))]);
 
 /* the bell */
 $('#bell').addEventListener('click', () => { const p = $('#bell-panel'); p.hidden = !p.hidden; });
@@ -650,6 +652,7 @@ function renderPeople(c) {
 const SETTING_FIELDS = [
   ['donate_url', 'Donation link', 'url', 'The web address of AACM\'s donation page (Zeffy, PayPal, Stripe…). Must start with https://. Leave empty and the Donate page says online giving opens soon.'],
   ['mailchimp_action', 'Newsletter form address (Mailchimp)', 'url', 'The "action" address from a Mailchimp signup form. Must start with https://. Leave empty and the forms open the visitor\'s email app.'],
+  ['analytics_token', 'Visitor counting token (Cloudflare Web Analytics)', 'text', 'The 32-character token from Cloudflare Web Analytics. Leave empty to count no visits. No cookies are used.'],
   ['phone', 'Phone', 'tel', 'For example: (224) 334-6661'],
   ['email', 'Email', 'email', ''],
   ['address', 'Address', 'text', ''],
@@ -663,18 +666,19 @@ function renderSettings(c) {
     el.addEventListener('input', () => { d[k] = el.value.trim(); refreshSaveBar(); });
     return h('label', { for: 's-' + k }, h('b', null, l), el, hint ? h('span', { class: 'hint' }, hint) : null);
   };
-  const [donate, mail, ...contact] = SETTING_FIELDS;
+  const [donate, mail, analytics, ...contact] = SETTING_FIELDS;
   $('#view').replaceChildren(
     h('div', { class: 'head' }, h('div', null, h('p', { class: 'eyebrow' }, 'Settings'), h('h1', null, 'Site ', h('em', null, 'settings.')),
       h('p', null, 'These appear in the footer, on the Contact and Donate pages, and in every newsletter form.'))),
     h('div', { class: 'card form' },
-      h('fieldset', null, h('legend', null, 'Giving & newsletter'), input(donate), input(mail)),
+      h('fieldset', null, h('legend', null, 'Giving & newsletter'), input(donate), input(mail), input(analytics)),
       h('fieldset', null, h('legend', null, 'Contact & social'), h('div', { class: 'two' }, input(contact[0]), input(contact[1])), input(contact[2]), h('div', { class: 'two' }, input(contact[3]), input(contact[4])))));
 }
 function validateSettings(d) {
   for (const k of ['donate_url', 'mailchimp_action', 'facebook_url', 'youtube_url']) {
     if (d[k] && !isHttps(d[k])) return `${SETTING_FIELDS.find((f) => f[0] === k)[1]} must start with https://`;
   }
+  if (d.analytics_token && !/^[a-f0-9]{32}$/.test(d.analytics_token)) return 'The visitor counting token should be 32 letters and numbers, copied from Cloudflare.';
   if (d.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return 'The email address does not look right.';
   if (d.phone && ![10, 11].includes(d.phone.replace(/\D/g, '').length)) return 'The phone number needs 10 digits.';
   return '';
