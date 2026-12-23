@@ -150,7 +150,7 @@ async function start() {
   } else {
     try {
       const me = await api('/api/me');
-      user = { login: me.email, name: me.email };
+      user = { login: me.email, name: me.name || me.email };
     } catch (e) {
       showGate(e.status === 401 ? 'Your sign-in has expired. Reload this page to get a new code.' : e.message);
       return;
@@ -360,7 +360,7 @@ async function refreshAlerts() {
 async function viewHome() {
   current = null; refreshSaveBar();
   const view = $('#view');
-  const first = DEMO ? 'Demo' : user.name.split('@')[0].split(/[._-]/)[0].replace(/^./, (c) => c.toUpperCase());
+  const first = DEMO ? 'Demo' : user.name.split('@')[0].split(/[\s._-]/)[0].replace(/^./, (c) => c.toUpperCase());
   const hero = h('div', { class: 'hero' }, h('span', { class: 'muted' }, 'Checking the website…'));
   const metrics = h('div', { class: 'tiles' });
   const publishing = h('div', null, h('p', { class: 'muted' }, 'Loading…'));

@@ -5,7 +5,7 @@
 //   - serves the admin dashboard (it fetches admin/index.html, admin.css, admin.js and site images
 //     from the live website, so the dashboard is still edited in the website's repository), and
 //   - publishes changes to the website's GitHub repository with one stored key, recording the
-//     admin's email on each change. Only the five data files and new .jpg photos can be written.
+//     admin's name (never their email, the repository is public). Only the listed data files and new .jpg photos can be written.
 //
 // Settings (Cloudflare > this Worker > Settings > Variables and Secrets):
 //   GITHUB_TOKEN        Secret. A fine-grained GitHub token for eoforidanso/asantemanchicago only,
@@ -26,6 +26,8 @@ const DATA_FILES = new Set([
 ]);
 const PHOTO_PATH = /^assets\/img\/(gallery\/uploads|hero\/uploads|people|businesses)\/[a-z0-9][a-z0-9-]{0,80}\.jpg$/;
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
+const UNNAMED = 'AACM admin'; // shown when a sign-in carries no name
+const PUBLIC_EMAIL = 'info@chicagoasanteman.org'; // GitHub requires an address on every change
 
 /* ---------- responses ---------- */
 const SECURITY = {
@@ -73,6 +75,18 @@ async function adminEmail(request, env) {
   return typeof payload.email === 'string' && payload.email.includes('@') ? payload.email.toLowerCase() : null;
 }
 
+/* The repository is public, so publishes carry the admin's display name from their Google sign-in, never the email. */
+async function adminName(request, env) {
+  try {
+    const jwt = request.headers.get('Cf-Access-Jwt-Assertion') || '';
+    const res = await fetch(`https://${env.ACCESS_TEAM_DOMAIN}/cdn-cgi/access/get-identity`, { headers: { Cookie: `CF_Authorization=${jwt}` } });
+    if (!res.ok) return UNNAMED;
+    const { name } = await res.json();
+    if (typeof name !== 'string' || name.includes('@')) return UNNAMED;
+    return name.replace(/[^\p{L}\p{M}\p{N} .'’-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || UNNAMED;
+  } catch (e) { return UNNAMED; }
+}
+
 /* ---------- GitHub ---------- */
 async function gh(env, path, opts = {}) {
   const res = await fetch('https://api.github.com' + path, {
@@ -99,7 +113,7 @@ function decodeBase64(b64) {
   try { return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); } catch (e) { return null; }
 }
 
-async function commit(env, email, body) {
+async function commit(env, name, body) {
   const files = Array.isArray(body.files) ? body.files : [];
   if (!files.length || files.length > 30) return fail(400, 'Nothing to publish.');
   for (const f of files) {
@@ -134,10 +148,10 @@ async function commit(env, email, body) {
   const c = await gh(env, `/repos/${REPO}/git/commits`, {
     method: 'POST',
     body: JSON.stringify({
-      message: `Admin (${email}): update ${what}`,
+      message: `Admin (${name}): update ${what}`,
       tree: t.sha,
       parents: [head],
-      author: { name: email.split('@')[0], email, date: new Date().toISOString() },
+      author: { name, email: PUBLIC_EMAIL, date: new Date().toISOString() },
     }),
   });
   await gh(env, `/repos/${REPO}/git/refs/heads/${BRANCH}`, { method: 'PATCH', body: JSON.stringify({ sha: c.sha }) });
@@ -154,7 +168,7 @@ async function api(request, env, url) {
     if (request.headers.get('Origin') !== url.origin || request.headers.get('X-AACM-Admin') !== '1') return fail(403, 'Refused.');
   }
   try {
-    if (url.pathname === '/api/me' && request.method === 'GET') return json({ email });
+    if (url.pathname === '/api/me' && request.method === 'GET') return json({ email, name: await adminName(request, env) });
     if (url.pathname === '/api/file' && request.method === 'GET') {
       const path = url.searchParams.get('path') || '';
       if (!DATA_FILES.has(path)) return fail(403, 'Not allowed.');
@@ -169,7 +183,7 @@ async function api(request, env, url) {
     if (url.pathname === '/api/commit' && request.method === 'POST') {
       const body = await request.json().catch(() => null);
       if (!body) return fail(400, 'Nothing to publish.');
-      return await commit(env, email, body);
+      return await commit(env, await adminName(request, env), body);
     }
     return fail(404, 'Not found.');
   } catch (e) {

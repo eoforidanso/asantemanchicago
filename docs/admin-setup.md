@@ -8,7 +8,7 @@ donation link, newsletter address and contact details. Each Publish goes live in
 ## How it fits together
 - **Cloudflare Access** (free for up to 50 people) asks for the email and sends the code.
 - **The gateway** (`tools/oauth-worker/worker.js`, a Cloudflare Worker) serves the dashboard and publishes
-  each change to the website's GitHub repository with one stored key, recording the admin's email.
+  each change to the website's GitHub repository with one stored key, recording the admin's name.
   It can only change the four files in `src/data/` and add `.jpg` photos.
 - **The dashboard** (`admin/index.html`, `admin.css`, `admin.js`) is kept in this repository; the gateway
   fetches it from the live site.
@@ -61,7 +61,7 @@ To try the dashboard without publishing, run the site locally and open `/admin/?
 Notes for admins:
 - Photos: any JPG or PNG; they are resized automatically. Always fill in "What the photo shows".
 - Chiefs and queens: the order in the list is the order on the page. Portraits should be taller than wide.
-- Every Publish goes live straight away. Every change is kept on GitHub with the admin's email, so the
+- Every Publish goes live straight away. Every change is kept on GitHub with the admin's name, so the
   site owner can restore any earlier version.
 - The donation link and Mailchimp address must start with `https://`.
 - Page text that is not in a list (History, About and so on) is not edited here; ask the site owner.
