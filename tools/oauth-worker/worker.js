@@ -12,6 +12,7 @@
 //                       with Contents: Read and write, and Actions: Read.
 //   ACCESS_TEAM_DOMAIN  Text. Your Zero Trust team domain, for example aacm.cloudflareaccess.com
 //   ACCESS_AUD          Text. The Access application's "Application Audience (AUD) Tag".
+//   ADMIN_NAMES         Secret, optional. Names shown on publishes: email=Name; email=Name
 
 const SITE = 'https://chicagoasanteman.org';
 const REPO = 'eoforidanso/asantemanchicago';
@@ -75,15 +76,26 @@ async function adminEmail(request, env) {
   return typeof payload.email === 'string' && payload.email.includes('@') ? payload.email.toLowerCase() : null;
 }
 
-/* The repository is public, so publishes carry the admin's display name from their Google sign-in, never the email. */
-async function adminName(request, env) {
+/* The repository is public, so publishes carry a display name, never the email: first the ADMIN_NAMES
+   setting, then the name from the sign-in, then a plain "AACM admin". */
+const cleanName = (v) => (typeof v !== 'string' || v.includes('@') ? ''
+  : v.replace(/[^\p{L}\p{M}\p{N} .'’-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60));
+function listedName(env, email) {
+  for (const entry of String(env.ADMIN_NAMES || '').split(/[;\n]/)) {
+    const at = entry.indexOf('=');
+    if (at > 0 && entry.slice(0, at).trim().toLowerCase() === email) return cleanName(entry.slice(at + 1));
+  }
+  return '';
+}
+async function adminName(request, env, email) {
+  const listed = listedName(env, email);
+  if (listed) return listed;
   try {
     const jwt = request.headers.get('Cf-Access-Jwt-Assertion') || '';
     const res = await fetch(`https://${env.ACCESS_TEAM_DOMAIN}/cdn-cgi/access/get-identity`, { headers: { Cookie: `CF_Authorization=${jwt}` } });
     if (!res.ok) return UNNAMED;
     const { name } = await res.json();
-    if (typeof name !== 'string' || name.includes('@')) return UNNAMED;
-    return name.replace(/[^\p{L}\p{M}\p{N} .'’-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || UNNAMED;
+    return cleanName(name) || UNNAMED;
   } catch (e) { return UNNAMED; }
 }
 
@@ -168,7 +180,7 @@ async function api(request, env, url) {
     if (request.headers.get('Origin') !== url.origin || request.headers.get('X-AACM-Admin') !== '1') return fail(403, 'Refused.');
   }
   try {
-    if (url.pathname === '/api/me' && request.method === 'GET') return json({ email, name: await adminName(request, env) });
+    if (url.pathname === '/api/me' && request.method === 'GET') return json({ email, name: await adminName(request, env, email) });
     if (url.pathname === '/api/file' && request.method === 'GET') {
       const path = url.searchParams.get('path') || '';
       if (!DATA_FILES.has(path)) return fail(403, 'Not allowed.');
@@ -183,7 +195,7 @@ async function api(request, env, url) {
     if (url.pathname === '/api/commit' && request.method === 'POST') {
       const body = await request.json().catch(() => null);
       if (!body) return fail(400, 'Nothing to publish.');
-      return await commit(env, await adminName(request, env), body);
+      return await commit(env, await adminName(request, env, email), body);
     }
     return fail(404, 'Not found.');
   } catch (e) {
