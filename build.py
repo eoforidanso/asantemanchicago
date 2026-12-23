@@ -54,7 +54,7 @@ def _pos(p):
     return f' style="object-position: {x:g}% {y:g}%"' if 0 <= x <= 100 and 0 <= y <= 100 else ""
 
 PAGES = ROOT / "src" / "pages"
-VERSION = "63"  # bump when CSS/JS change so browsers fetch the new files
+VERSION = "64"  # bump when CSS/JS change so browsers fetch the new files
 
 PHONE_DISPLAY = "(224) 334-6661"
 PHONE_TEL = "+12243346661"
@@ -134,6 +134,7 @@ NAV = [
         ("media", "Media", "media.html"),
         ("events", "Events", "events.html"),
     ]),
+    ("business", "Business", "business.html"),
     ("contact", "Contact us", "contact.html"),
 ]
 # Pages that live inside a menu group without being a menu item themselves
@@ -386,6 +387,44 @@ def events_block(kind):
         return '<div class="evs">' + "".join(event_card(e) for e in up) + "</div>"
     return ('<div class="ev-empty"><p><b>New dates are on the way.</b> Subscribe to hear first, or write to '
             f'<a href="mailto:{EMAIL}">{EMAIL}</a>.</p>{newsletter("ev-" + kind)}</div>')
+
+
+def business_card(b):
+    """One listing from src/data/businesses.json (edited on the admin's Businesses page)."""
+    val = lambda k: str(b.get(k, "")).strip()
+    esc = lambda k: html.escape(val(k), quote=True)
+    photo = ""
+    name = Path(val("image")).name
+    if name and (ROOT / "assets/img/businesses" / name).is_file():
+        photo = f'<img class="biz-img" src="assets/img/businesses/{html.escape(name, quote=True)}" alt="" loading="lazy">'
+    links = []
+    digits = re.sub(r"[^\d+]", "", val("phone"))
+    if digits:
+        links.append(f'<a href="tel:{digits}">{esc("phone")}</a>')
+    if re.match(r"^[^@\s<>\"']+@[^@\s<>\"']+\.[^@\s<>\"']+$", val("email")):
+        links.append(f'<a href="mailto:{esc("email")}">Email</a>')
+    if re.match(r"^https://[^\s\"'<>]+$", val("website")):
+        links.append(f'<a href="{esc("website")}" target="_blank" rel="noopener nofollow">Website</a>')
+    return ('<article class="biz">' + photo + '<div class="biz-body">'
+            + (f'<p class="biz-cat">{esc("category")}</p>' if val("category") else "")
+            + f'<h3>{esc("name")}</h3>'
+            + (f'<p class="biz-meta">{esc("owner")}</p>' if val("owner") else "")
+            + (f'<p>{esc("blurb")}</p>' if val("blurb") else "")
+            + (f'<p class="biz-meta">{esc("address")}</p>' if val("address") else "")
+            + (f'<p class="biz-links">{"".join(links)}</p>' if links else "")
+            + "</div></article>")
+
+
+def businesses_block():
+    try:
+        items = json.loads((ROOT / "src/data/businesses.json").read_text()).get("businesses", [])
+    except Exception:
+        items = []
+    cards = [business_card(b) for b in items if str(b.get("name", "")).strip()]
+    if cards:
+        return '<div class="bizs">' + "".join(cards) + "</div>"
+    return ('<div class="ev-empty"><p><b>The directory is just opening.</b> Members, '
+            '<a href="#list-yours">send us your business</a> to be listed.</p></div>')
 
 
 def donate_block():
@@ -723,6 +762,7 @@ def build():
         body = body.replace("<!--newsletter-->", newsletter("pg")).replace("<!--social-->", social_html())
         body = body.replace("<!--events:home-->", events_block("home")).replace("<!--events:page-->", events_block("page")).replace("<!--events:recent-->", events_recent())
         body = body.replace("<!--donate-->", donate_block())
+        body = body.replace("<!--businesses-->", businesses_block())
         body = body.replace("<!--gallery:uploads-->", gallery_uploads())
         if 'id="gallery-themes"' in body:
             try:

@@ -1589,3 +1589,14 @@ p, li { hanging-punctuation: first; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .explore .tabs3d, .explore .tabpanel { background: rgba(30,23,17,.88); }
 }
+
+/* ---------- business directory ---------- */
+.bizs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 24px; }
+.biz { border: 1px solid rgba(0,0,0,.1); border-top: 3px solid var(--gold); background: #fff; color: var(--ink); box-shadow: 0 14px 34px rgba(0,0,0,.08); overflow-wrap: anywhere; }
+.biz-img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+.biz-body { padding: 22px; }
+.biz h3 { margin: 0 0 6px; }
+.biz p { margin: 8px 0 0; }
+.biz .biz-cat { margin: 0 0 8px; font: 600 12px/1.3 var(--sans); letter-spacing: .14em; text-transform: uppercase; opacity: .65; }
+.biz-meta { font-size: 14px; opacity: .75; }
+.biz-links { display: flex; flex-wrap: wrap; gap: 6px 18px; font-weight: 600; font-size: 15px; }

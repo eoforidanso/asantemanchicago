@@ -11,6 +11,7 @@ on:
       - 'assets/img/gallery/uploads/**'
       - 'assets/img/people/**'
       - 'assets/img/hero/uploads/**'
+      - 'assets/img/businesses/**'
   workflow_dispatch:
 
 permissions:

@@ -18,6 +18,7 @@ const FILES = {
   hero: 'src/data/hero.json',
   events: 'src/data/events.json',
   people: 'src/data/leadership.json',
+  business: 'src/data/businesses.json',
   settings: 'src/data/settings.json',
 };
 const GROUPS = [
@@ -449,7 +450,7 @@ async function viewHome() {
 
   try {
     const commits = await recentCommits(30);
-    const areas = [['Gallery', FILES.gallery], ['Events', FILES.events], ['Chiefs & officers', FILES.people], ['Site settings', FILES.settings]];
+    const areas = [['Gallery', FILES.gallery], ['Events', FILES.events], ['Chiefs & officers', FILES.people], ['Businesses', FILES.business], ['Site settings', FILES.settings]];
     const last = await Promise.all(areas.map(([, p]) => recentCommits(1, p).then((x) => x[0] || null).catch(() => null)));
     publishing.replaceChildren(h('table', { class: 'tbl' }, h('tbody', null, areas.map(([name], i) => h('tr', null,
       h('td', null, name), h('td', null, last[i] ? pill('ok', 'Live') : pill('warn', 'Original')), h('td', { class: 'muted' }, last[i] ? `${ago(last[i].date)} · ${last[i].by}` : 'never edited here'))))),
@@ -467,7 +468,7 @@ async function viewPublishing() {
   const body = h('div', { class: 'stack' }, h('p', { class: 'muted' }, 'Loading…'));
   $('#view').replaceChildren(h('div', { class: 'head' }, h('div', null, h('p', { class: 'eyebrow' }, 'System'), h('h1', null, 'Publishing ', h('em', null, 'center.')),
     h('p', null, 'What is live, when each part was last published, and who published it. Each part publishes on its own with its Publish button.'))), body);
-  const areas = [['Gallery photos', FILES.gallery, '#gallery'], ['Events', FILES.events, '#events'], ['Chiefs & officers', FILES.people, '#people'], ['Site settings', FILES.settings, '#settings']];
+  const areas = [['Gallery photos', FILES.gallery, '#gallery'], ['Events', FILES.events, '#events'], ['Chiefs & officers', FILES.people, '#people'], ['Businesses', FILES.business, '#business'], ['Site settings', FILES.settings, '#settings']];
   try {
     const [run, ...last] = await Promise.all([store.lastBuild().catch(() => null), ...areas.map(([, p]) => recentCommits(1, p).then((x) => x[0] || null).catch(() => null))]);
     const status = !run ? pill('warn', 'Unknown') : run.status !== 'completed' ? pill('warn run', 'Going live now') : run.conclusion === 'success' ? pill('ok', 'Live') : pill('bad', 'Update failed');
@@ -868,6 +869,58 @@ function renderPeople(c) {
             ...moveBtns(list, i), removeBtn(list, i, p.name))))) : h('p', { class: 'empty' }, 'Nobody in this group yet.')));
 }
 
+/* ---------- Member businesses ---------- */
+const BIZ_KEYS = ['name', 'category', 'owner', 'blurb', 'phone', 'email', 'website', 'address'];
+const bizImage = (b) => 'assets/img/businesses/' + baseName(b.image);
+function bizDialog(c, index) {
+  const list = c.draft.businesses || (c.draft.businesses = []);
+  const b = index === undefined ? {} : list[index];
+  let newPhoto = null;
+  const file = h('input', { type: 'file', accept: 'image/*', id: 'f-image' });
+  file.addEventListener('change', async () => {
+    if (!file.files[0]) return;
+    try { newPhoto = await preparePhoto(file.files[0], 1200); } catch (e) { newPhoto = null; toast(e.message, 'bad'); }
+  });
+  openDialog(index === undefined ? 'Add a business' : 'Edit ' + (b.name || 'business'), [
+    field('Business name', 'name', b.name, { required: true }),
+    h('div', { class: 'two' }, field('Type of business', 'category', b.category, { placeholder: 'For example: Catering' }), field('Owner', 'owner', b.owner)),
+    field('What they offer', 'blurb', b.blurb, { multiline: true }),
+    h('div', { class: 'two' }, field('Phone', 'phone', b.phone, { type: 'tel' }), field('Email', 'email', b.email, { type: 'email' })),
+    field('Website', 'website', b.website, { hint: 'Must start with https://' }),
+    field('Address or area served', 'address', b.address),
+    h('label', { for: 'f-image' }, h('b', null, b.image ? 'Replace the photo or logo' : 'Photo or logo (optional)'), file, h('span', { class: 'hint' }, 'A wide picture works best.')),
+    h('p', { class: 'hint' }, 'Only publish details the owner has agreed to show.'),
+  ], (fd) => {
+    const out = {};
+    for (const k of BIZ_KEYS) { const v = String(fd.get(k) || '').trim(); if (v) out[k] = v; }
+    if (!out.name) return 'Give the business a name.';
+    if (out.website && !isHttps(out.website)) return 'The website must start with https://';
+    if (b.image) out.image = b.image;
+    if (newPhoto) {
+      out.image = `${slug(out.name)}-${Date.now().toString(36)}.jpg`;
+      localPreviews.set(bizImage(out), newPhoto.preview);
+      c.uploads.push({ path: bizImage(out), base64: newPhoto.base64 });
+    }
+    if (index === undefined) list.push(out); else list[index] = out;
+    changed();
+    return '';
+  });
+}
+function renderBusiness(c) {
+  const list = c.draft.businesses || (c.draft.businesses = []);
+  $('#view').replaceChildren(
+    h('div', { class: 'head' }, h('div', null, h('p', { class: 'eyebrow' }, 'Community'), h('h1', null, 'Member ', h('em', null, 'businesses.')),
+      h('p', null, 'These fill the Business page of the website, in this order. Listing requests arrive by email.'))),
+    h('div', { class: 'card' },
+      h('div', { class: 'subhead' }, h('h2', null, 'Businesses'), h('button', { type: 'button', class: 'btn btn--gold btn--sm', onclick: () => bizDialog(c) }, '+ Add business')),
+      list.length ? h('div', { class: 'list' }, list.map((b, i) =>
+        h('div', { class: 'item' },
+          b.image ? h('img', { class: 'face', src: imageUrl(bizImage(b)), alt: '', loading: 'lazy' }) : null,
+          h('div', { class: 'body' }, h('div', { class: 't' }, b.name), h('div', { class: 's' }, [b.category, b.owner].filter(Boolean).join(' · ') || 'No details yet')),
+          h('div', { class: 'ctl' }, h('button', { type: 'button', class: 'btn btn--ghost btn--sm', onclick: () => bizDialog(c, i) }, 'Edit'),
+            ...moveBtns(list, i), removeBtn(list, i, `"${b.name}"`))))) : h('p', { class: 'empty' }, 'No businesses listed yet. The website invites members to send theirs.')));
+}
+
 /* ---------- Settings ---------- */
 const SETTING_FIELDS = [
   ['donate_url', 'Donation link', 'url', 'The web address of AACM\'s donation page (Zeffy, PayPal, Stripe…). Must start with https://. Leave empty and the Donate page says online giving opens soon.'],
@@ -916,6 +969,7 @@ const VIEWS = {
   gallery: () => openSection('gallery photos', FILES.gallery, renderGallery).then(() => { if (current) current.validate = validateGallery; }),
   events: () => openSection('events', FILES.events, renderEvents),
   people: () => openSection('chiefs and officers', FILES.people, renderPeople),
+  business: () => openSection('businesses', FILES.business, renderBusiness),
   settings: () => openSection('site settings', FILES.settings, renderSettings).then(() => { if (current) current.validate = validateSettings; }),
 };
 let lastHash = '';

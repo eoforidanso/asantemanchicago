@@ -22,8 +22,9 @@ const DATA_FILES = new Set([
   'src/data/leadership.json',
   'src/data/settings.json',
   'src/data/hero.json',
+  'src/data/businesses.json',
 ]);
-const PHOTO_PATH = /^assets\/img\/(gallery\/uploads|hero\/uploads|people)\/[a-z0-9][a-z0-9-]{0,80}\.jpg$/;
+const PHOTO_PATH = /^assets\/img\/(gallery\/uploads|hero\/uploads|people|businesses)\/[a-z0-9][a-z0-9-]{0,80}\.jpg$/;
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 
 /* ---------- responses ---------- */
